@@ -21,72 +21,112 @@ const mdiByName = {
 }
 
 /**
- * 디자인 토큰. 화면에서는 'green-darken-2' 같은 팔레트 이름 대신 이 이름(primary, primary-container…)을 쓴다.
- * CSS에서는 rgb(var(--v-theme-<name>)) 로 참조.
+ * 디자인 토큰 — 검은 배경 미니멀 (FRIDAY 디자인 언어).
  *
- * 대비 기준 (WCAG AA 4.5:1):
- *  - light primary #2E7D32 위 흰 글자 5.1:1
- *  - *-container 배경 위 on-*-container 글자 7:1 이상
+ * - primary = 잉크색. 주요 버튼은 "흰 바탕 + 검은 글자"(라이트는 반대)로 단색, 색은 의미가 있을 때만 쓴다.
+ * - secondary = ECO 초록 (브랜드 구체·차트·레벨 진행). success/info/warning/error = 상태색.
+ * - *-container = 상태 배너 배경, on-*-container = 그 위 글자 (대비 7:1 이상).
+ * - CSS에서는 rgb(var(--v-theme-<이름>))로 참조. 팔레트 이름(green-darken-2 등)은 쓰지 않는다.
+ *
+ * 대비 (WCAG AA 4.5:1): 다크 보조 글자(medium emphasis) ≈ 5.6:1, 라이트 ≈ 6.1:1.
  */
-const light = {
-  dark: false,
-  colors: {
-    primary: '#2E7D32',
-    'on-primary': '#FFFFFF',
-    secondary: '#00695C',
-    success: '#2E7D32',
-    warning: '#B45309',
-    error: '#C62828',
-    info: '#1565C0',
-    background: '#F4F6F4',
-    surface: '#FFFFFF',
-    // 사진 자리표시자, 통계 타일 등 옅은 면
-    'surface-container': '#EDF0ED',
-    'primary-container': '#E3F1E4',
-    'on-primary-container': '#1B5E20',
-    'info-container': '#E3F0FC',
-    'on-info-container': '#0D47A1',
-    'warning-container': '#FFF1E0',
-    'on-warning-container': '#8A3B00',
-    // 데이터 시각화 막대 (흰 배경 대비 3:1 이상)
-    'chart-1': '#388E3C'
-  }
-}
-
 const dark = {
   dark: true,
   colors: {
-    primary: '#81C784',
-    'on-primary': '#0B3D0F',
-    secondary: '#4DB6AC',
-    success: '#81C784',
-    warning: '#FFB74D',
-    error: '#EF9A9A',
-    info: '#90CAF9',
-    background: '#121512',
-    surface: '#1B1F1B',
-    'surface-container': '#262B26',
-    'primary-container': '#1F3A22',
-    'on-primary-container': '#C8E6C9',
-    'info-container': '#14304D',
-    'on-info-container': '#BBDEFB',
-    'warning-container': '#3D2A12',
-    'on-warning-container': '#FFD8A8',
-    'chart-1': '#66BB6A'
+    background: '#0A0A0B',
+    surface: '#141416',
+    'surface-bright': '#1B1B1E',
+    'surface-variant': '#232327',
+    'on-surface-variant': '#A1A1A6',
+    'surface-container': '#1B1B1E',
+    'surface-container-high': '#232327',
+    primary: '#EDEDEE',
+    'on-primary': '#0A0A0B',
+    secondary: '#7EE0B5',
+    'on-secondary': '#062418',
+    success: '#7EE0B5',
+    info: '#9EC5FF',
+    warning: '#F0B45B',
+    error: '#FF6B6B',
+    'primary-container': '#232327',
+    'on-primary-container': '#EDEDEE',
+    'success-container': '#10241B',
+    'on-success-container': '#B5F0D5',
+    'info-container': '#111D2E',
+    'on-info-container': '#CFE2FF',
+    'warning-container': '#2A2012',
+    'on-warning-container': '#F7D59F',
+    'error-container': '#2C1515',
+    'on-error-container': '#FFB8B8',
+    'chart-1': '#7EE0B5'
+  },
+  variables: {
+    'border-color': '#FFFFFF',
+    'border-opacity': 0.12,
+    'high-emphasis-opacity': 0.93,
+    'medium-emphasis-opacity': 0.62,
+    'disabled-opacity': 0.38,
+    'hover-opacity': 0.06,
+    'focus-opacity': 0.1
+  }
+}
+
+const light = {
+  dark: false,
+  colors: {
+    background: '#F6F6F7',
+    surface: '#FFFFFF',
+    'surface-bright': '#FFFFFF',
+    'surface-variant': '#ECECEF',
+    'on-surface-variant': '#55555B',
+    'surface-container': '#F0F0F2',
+    'surface-container-high': '#E7E7EA',
+    primary: '#111113',
+    'on-primary': '#FFFFFF',
+    secondary: '#12875A',
+    'on-secondary': '#FFFFFF',
+    success: '#11744E',
+    info: '#1D5FC4',
+    warning: '#9A5600',
+    error: '#C62828',
+    'primary-container': '#ECECEF',
+    'on-primary-container': '#111113',
+    'success-container': '#E4F5EC',
+    'on-success-container': '#0B5A3C',
+    'info-container': '#E7EFFD',
+    'on-info-container': '#123F8C',
+    'warning-container': '#FFF2DF',
+    'on-warning-container': '#764100',
+    'error-container': '#FDECEC',
+    'on-error-container': '#8E1B1B',
+    'chart-1': '#1F9D6B'
+  },
+  variables: {
+    'border-color': '#000000',
+    'border-opacity': 0.1,
+    'high-emphasis-opacity': 0.9,
+    'medium-emphasis-opacity': 0.64,
+    'disabled-opacity': 0.38,
+    'hover-opacity': 0.04,
+    'focus-opacity': 0.08
   }
 }
 
 export const THEME_STORAGE_KEY = 'ecotvy.theme' // 'light' | 'dark' | 'system'
 
-function initialTheme() {
-  let pref = 'system'
+/** 저장된 설정이 없으면 검은 테마가 기본 */
+export function readThemePref() {
   try {
-    pref = localStorage.getItem(THEME_STORAGE_KEY) || 'system'
+    const v = localStorage.getItem(THEME_STORAGE_KEY)
+    return v === 'light' || v === 'system' ? v : 'dark'
   } catch {
-    // storage 차단 환경 → 시스템 설정 따름
+    return 'dark' // storage 차단 환경
   }
-  if (pref === 'light' || pref === 'dark') return pref
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+export function resolveTheme(pref) {
+  if (pref === 'system') return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  return pref
 }
 
 export default createVuetify({
@@ -97,7 +137,7 @@ export default createVuetify({
     messages: { ko, en }
   },
   theme: {
-    defaultTheme: initialTheme(),
+    defaultTheme: resolveTheme(readThemePref()),
     themes: { light, dark }
   },
   icons: {
@@ -105,17 +145,23 @@ export default createVuetify({
     aliases, // 컴포넌트 내부 아이콘($close 등)은 'svg:' 경로로 지정돼 있음
     sets: { mdi: mdiByName, svg: mdiSvg }
   },
-  // 화면마다 반복하던 속성을 기본값으로
+  // 화면마다 반복하던 속성을 기본값으로 — 그림자 대신 얇은 선, 단색 버튼
   defaults: {
-    VCard: { rounded: 'lg' },
-    VBtn: { class: 'text-none' }, // 영문 버튼 대문자 변환 끔 (자간은 global.css)
-    VTextField: { color: 'primary' },
-    VTextarea: { color: 'primary' },
-    VSelect: { color: 'primary' },
+    VCard: { flat: true, border: true },
+    VBtn: { class: 'text-none', rounded: 'lg', variant: 'flat' },
+    VTextField: { color: 'primary', variant: 'outlined', rounded: 'lg' },
+    VTextarea: { color: 'primary', variant: 'outlined', rounded: 'lg' },
+    VSelect: { color: 'primary', variant: 'outlined', rounded: 'lg' },
     VCheckbox: { color: 'primary' },
-    VSwitch: { color: 'primary' },
+    VCheckboxBtn: { color: 'primary' },
+    VSwitch: { color: 'secondary' },
     VTabs: { color: 'primary' },
-    VProgressLinear: { color: 'primary' },
-    VProgressCircular: { color: 'primary' }
+    VChip: { variant: 'outlined' },
+    VAlert: { variant: 'tonal', rounded: 'lg' },
+    VList: { bgColor: 'transparent' },
+    VProgressLinear: { color: 'secondary' },
+    VProgressCircular: { color: 'secondary' },
+    VSnackbar: { rounded: 'lg' },
+    VSkeletonLoader: { color: 'transparent' }
   }
 })

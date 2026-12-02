@@ -1,11 +1,31 @@
 /*
- * 전역 스타일: 폰트와 Vuetify 타이포그래피 보정만 둔다.
- * 색은 여기서 정하지 않고 plugins/vuetify.js의 테마 토큰(rgb(var(--v-theme-*)))을 쓴다.
+ * 전역 스타일 — 검은 배경 미니멀 (FRIDAY 디자인 언어)
+ * 색은 plugins/vuetify.js의 테마 토큰(rgb(var(--v-theme-*)))만 쓴다.
+ * 장식(코너 브래킷·스캔라인·대문자 라벨)은 쓰지 않는다.
  */
 
 :root {
   --app-font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
     'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --radius-card: 14px;
+  --radius-control: 10px;
+}
+
+/* 유리 면: 상단 바·하단 탭·다이얼로그·알림. 테마별 바탕 */
+.v-theme--dark {
+  --glass-bg: rgba(22, 22, 25, 0.72);
+  --glass-strong: rgba(19, 19, 21, 0.92);
+  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+}
+.v-theme--light {
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-strong: rgba(255, 255, 255, 0.94);
+  --glass-shadow: 0 16px 40px rgba(17, 17, 19, 0.12);
+  --line: rgba(0, 0, 0, 0.06);
+  --line-2: rgba(0, 0, 0, 0.1);
 }
 
 html,
@@ -15,6 +35,10 @@ body,
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   word-break: keep-all; /* 한글 단어 중간에서 줄바꿈되지 않도록 */
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  background: #0a0a0b; /* 첫 그림 전에 흰 화면이 번쩍이지 않도록 */
 }
 
 /* Vuetify 타이포그래피 클래스는 Roboto를 직접 지정하므로 앱 폰트로 덮는다 */
@@ -31,8 +55,121 @@ body,
   font-family: var(--app-font) !important;
   letter-spacing: -0.01em !important;
 }
+/* 제목은 크지 않게, 굵기는 600 (FRIDAY: 창 제목 17px) */
+.v-application .text-h4 {
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+.v-application .text-h5 {
+  font-size: 1.375rem !important;
+  font-weight: 600 !important;
+}
+.v-application .text-h6,
+.v-card-title {
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+}
+.v-application .font-weight-bold {
+  font-weight: 600 !important;
+}
+
+/* 면과 조작부 모서리 */
+.v-card {
+  border-radius: var(--radius-card) !important;
+}
+.v-btn:not(.v-btn--icon):not(.v-btn--size-x-small) {
+  border-radius: var(--radius-control);
+  font-weight: 500;
+}
+.v-btn--icon.v-btn--density-default {
+  border-radius: var(--radius-control);
+}
+.v-field {
+  border-radius: var(--radius-control) !important;
+}
+.v-chip {
+  font-weight: 500;
+}
+/* 카드 테두리는 얇고 옅게 */
+.v-card--border,
+.v-sheet--border {
+  border-color: var(--line-2) !important;
+}
+
+/* 유리 면 */
+.glass {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--glass-shadow);
+}
+/* 다이얼로그·메뉴·알림은 유리 창으로 */
+.v-dialog > .v-overlay__content > .v-card,
+.v-menu > .v-overlay__content > .v-card,
+.v-menu > .v-overlay__content > .v-list {
+  background: var(--glass-strong) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border: 1px solid var(--line-2) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+.v-dialog--fullscreen > .v-overlay__content > .v-card {
+  border-radius: 0 !important;
+  border: 0 !important;
+}
+.v-overlay__scrim {
+  background: #000 !important;
+}
+.v-overlay--active > .v-overlay__scrim {
+  opacity: 0.55 !important;
+}
+.v-snackbar__wrapper {
+  border: 1px solid var(--line-2);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
 
 /* 숫자는 고정폭 숫자로 (Lv, 횟수, 거리 등 정렬) */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* 키보드 키 표시 */
+kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  margin: 0 1px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  font: 11px ui-monospace, 'SF Mono', Menlo, monospace;
+  text-align: center;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+/* 얇은 스크롤바 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+::selection {
+  background: rgba(var(--v-theme-secondary), 0.3);
+}
+
+/* 휴대폰: 입력란 글자 16px (iOS 확대 방지) */
+@media (max-width: 720px) {
+  .v-field input,
+  .v-field textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }

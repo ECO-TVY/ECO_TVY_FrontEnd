@@ -2,11 +2,12 @@
   <v-app>
     <!-- 로그인 등 공개 화면은 상단 바 없이 전체 화면으로 -->
     <template v-if="!route.meta.public">
-      <v-app-bar color="surface" density="comfortable" flat border="b">
+      <!-- 유리 상단 바: 내용이 뒤로 흐리게 비친다 -->
+      <v-app-bar color="transparent" density="comfortable" flat class="app-bar">
         <v-app-bar-title>
           <router-link :to="{ name: 'home' }" class="brand" aria-label="ECO_TVY 홈">
-            <v-icon icon="mdi-recycle" color="primary" class="mr-2" />
-            <span class="font-weight-bold">ECO_TVY</span>
+            <DotOrb :size="26" :points="160" class="mr-2" />
+            <span class="brand-name">ECO_TVY</span>
           </router-link>
         </v-app-bar-title>
 
@@ -19,8 +20,7 @@
             :prepend-icon="item.icon"
             :exact="item.exact"
             variant="text"
-            color="primary"
-            class="mx-1"
+            class="nav-btn mx-1"
           >
             {{ item.label }}
           </v-btn>
@@ -31,7 +31,7 @@
           <v-menu location="bottom end" :close-on-content-click="false">
             <template #activator="{ props: menuProps }">
               <v-btn v-bind="menuProps" icon variant="text" aria-label="계정 메뉴" class="mr-1">
-                <v-avatar color="primary" size="32">
+                <v-avatar color="surface-container-high" size="32">
                   <span class="text-body-2 font-weight-bold">{{ initial }}</span>
                 </v-avatar>
               </v-btn>
@@ -61,9 +61,9 @@
                     class="mt-2"
                     @update:model-value="setThemePref"
                   >
-                    <v-btn value="system" size="small">자동</v-btn>
-                    <v-btn value="light" size="small" aria-label="밝게"><v-icon icon="mdi-white-balance-sunny" /></v-btn>
                     <v-btn value="dark" size="small" aria-label="어둡게"><v-icon icon="mdi-weather-night" /></v-btn>
+                    <v-btn value="light" size="small" aria-label="밝게"><v-icon icon="mdi-white-balance-sunny" /></v-btn>
+                    <v-btn value="system" size="small">자동</v-btn>
                   </v-btn-toggle>
                 </v-list-item>
                 <v-divider class="my-1" />
@@ -75,7 +75,7 @@
       </v-app-bar>
 
       <!-- 모바일: 엄지로 닿는 하단 내비게이션 + 가운데 촬영 버튼 -->
-      <v-bottom-navigation v-if="mobile && showNav" grow color="primary" height="64" class="bottom-nav">
+      <v-bottom-navigation v-if="mobile && showNav" grow color="primary" bg-color="transparent" height="64" class="bottom-nav">
         <v-btn :to="{ name: 'home' }" exact>
           <v-icon icon="mdi-home-outline" />
           <span>홈</span>
@@ -89,6 +89,7 @@
             icon="mdi-camera"
             color="primary"
             variant="flat"
+            rounded="circle"
             size="56"
             class="capture-btn"
             aria-label="사진 찍어 분류하기"
@@ -145,6 +146,7 @@ import { useAuthStore } from '@/stores/auth'
 import { usePendingPhotoStore } from '@/stores/pendingPhoto'
 import { useNotify } from '@/composables/useNotify'
 import { useThemePreference } from '@/composables/useThemePreference'
+import DotOrb from '@/components/common/DotOrb.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -200,9 +202,39 @@ function onLogout() {
   color: inherit;
   text-decoration: none;
 }
-/* 아이폰 홈 인디케이터 영역만큼 띄움 */
+.brand-name {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
+}
+/* 유리 상단 바·하단 탭 */
+.app-bar,
 .bottom-nav {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+.app-bar {
+  border-bottom: 1px solid var(--line) !important;
+}
+.bottom-nav {
+  border-top: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  /* 아이폰 홈 인디케이터 영역만큼 띄움 */
   padding-bottom: env(safe-area-inset-bottom);
+}
+/* 상단 메뉴: 평소엔 옅게, 현재 화면만 또렷하게 */
+.nav-btn {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)) !important;
+}
+.nav-btn.v-btn--active {
+  color: rgb(var(--v-theme-on-surface)) !important;
+}
+.bottom-nav :deep(.v-btn:not(.capture-btn)) {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.bottom-nav :deep(.v-btn--active:not(.capture-btn)) {
+  color: rgb(var(--v-theme-on-surface));
 }
 .capture-slot {
   display: flex;
@@ -215,6 +247,6 @@ function onLogout() {
   transform: translateY(-14px);
   background-color: rgb(var(--v-theme-primary)) !important;
   color: rgb(var(--v-theme-on-primary)) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 </style>
