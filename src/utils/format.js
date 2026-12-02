@@ -20,6 +20,17 @@ const dateTimeFormat = new Intl.DateTimeFormat('ko-KR', {
 const timeFormat = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit' })
 const dayFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
 
+const dateFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+
+/** 2026년 11월 23일 (가입일 등 날짜만) */
+export function formatDate(value, empty = '-') {
+  const d = toDate(value)
+  return d ? dateFormat.format(d) : empty
+}
+
+/** 1,234 (없으면 '-') */
+export const formatNumber = (n, empty = '-') => (n == null ? empty : Number(n).toLocaleString('ko-KR'))
+
 export function formatDateTime(value) {
   const d = toDate(value)
   return d ? dateTimeFormat.format(d) : ''
