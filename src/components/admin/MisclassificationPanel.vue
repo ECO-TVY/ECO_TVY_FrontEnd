@@ -1,17 +1,12 @@
 <template>
   <div ref="rootEl">
-    <div class="d-flex align-center mb-4">
-      <div>
-        <div class="text-h6">오분류 검수</div>
-        <div class="text-body-2 text-medium-emphasis">
-          사용자가 신고한 분류 결과를 확인하고 승인하면 모델 재학습 데이터로 쓸 수 있습니다.
-        </div>
-      </div>
-      <v-spacer />
-      <v-btn variant="text" prepend-icon="mdi-refresh" :loading="loading" :disabled="bulk.running" @click="load">
-        새로고침
-      </v-btn>
-    </div>
+    <PanelHeader
+      title="오분류 검수"
+      description="사용자가 신고한 분류 결과를 확인하고 승인하면 모델 재학습 데이터로 쓸 수 있습니다."
+      :loading="loading"
+      :refresh-disabled="bulk.running"
+      @refresh="load"
+    />
 
     <!-- 모든 [승인]에 적용되는 옵션이라 목록 위, 눈에 띄는 곳에 둔다 -->
     <v-sheet
@@ -19,7 +14,7 @@
       rounded="lg"
       border
       class="d-flex align-center flex-wrap ga-2 px-4 py-2 mb-3"
-      :color="addToTrainingData ? 'primary-container' : undefined"
+      :color="addToTrainingData ? 'success-container' : undefined"
     >
       <v-switch
         v-model="addToTrainingData"
@@ -90,20 +85,15 @@
           @keydown="onCardKey($event, r, i)"
         >
           <div class="photo">
-            <v-img
+            <PhotoThumb
               :src="r.imageUrl"
               height="160"
-              cover
-              class="bg-surface-container photo-img"
+              class="photo-img"
               :alt="`신고 #${r.id} 사진`"
+              icon="mdi-image-broken-variant"
+              fallback-text="이미지를 불러올 수 없음"
               @click="zoom = r"
-            >
-              <template #error>
-                <div class="d-flex align-center justify-center fill-height text-medium-emphasis">
-                  <v-icon icon="mdi-image-broken-variant" class="mr-1" /> 이미지를 불러올 수 없음
-                </div>
-              </template>
-            </v-img>
+            />
             <v-checkbox-btn
               :model-value="selected.has(r.id)"
               class="select-box"
@@ -176,60 +166,39 @@
     </v-dialog>
 
     <!-- 일괄 승인 확인 -->
-    <v-dialog v-model="bulkConfirm" max-width="420">
-      <v-card title="선택한 신고 일괄 승인">
-        <v-card-text>
-          <b>{{ selected.size }}건</b>을 승인합니다.
-          <span v-if="addToTrainingData">승인한 사진은 학습 데이터에도 추가됩니다.</span>
-          하나씩 차례로 처리하며, 실패한 건은 목록에 남습니다.
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="bulkConfirm = false">취소</v-btn>
-          <v-btn color="primary" variant="flat" @click="bulkApprove">승인</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog v-model="bulkConfirm" title="선택한 신고 일괄 승인" confirm-text="승인" @confirm="bulkApprove">
+      <b>{{ selected.size }}건</b>을 승인합니다.
+      <span v-if="addToTrainingData">승인한 사진은 학습 데이터에도 추가됩니다.</span>
+      하나씩 차례로 처리하며, 실패한 건은 목록에 남습니다.
+    </ConfirmDialog>
 
     <!-- 반려 사유 -->
-    <v-dialog v-model="rejectDialog" max-width="440">
-      <v-card title="신고 반려">
-        <v-card-text>
-          <p class="text-body-2 mb-3">
-            반려 사유를 남겨 주세요. AI 분류 결과(<b>{{ label(rejectTarget?.aiClassifiedType) }}</b>)가
-            유지됩니다.
-          </p>
-          <!-- 자주 쓰는 사유는 한 번에 -->
-          <div class="d-flex flex-wrap ga-1 mb-3">
-            <v-chip v-for="q in QUICK_REASONS" :key="q" size="small" variant="outlined" @click="rejectReason = q">
-              {{ q }}
-            </v-chip>
-          </div>
-          <v-textarea
-            v-model="rejectReason"
-            label="반려 사유"
-            variant="outlined"
-            rows="3"
-            counter="200"
-            autofocus
-            :rules="[(v) => !!v?.trim() || '사유를 입력해 주세요.', (v) => v.length <= 200 || '200자 이하']"
-          />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="rejectDialog = false">취소</v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            :disabled="!rejectReason.trim() || rejectReason.length > 200"
-            :loading="busyAction === 'reject'"
-            @click="reject"
-          >
-            반려
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog
+      v-model="rejectDialog"
+      title="신고 반려"
+      confirm-text="반려"
+      danger
+      :max-width="440"
+      :loading="busyAction === 'reject'"
+      :confirm-disabled="!rejectReason.trim() || rejectReason.length > 200"
+      @confirm="reject"
+    >
+      <p class="mb-3">
+        반려 사유를 남겨 주세요. AI 분류 결과(<b>{{ label(rejectTarget?.aiClassifiedType) }}</b>)가 유지됩니다.
+      </p>
+      <!-- 자주 쓰는 사유는 한 번에 -->
+      <div class="d-flex flex-wrap ga-1 mb-3">
+        <v-chip v-for="q in QUICK_REASONS" :key="q" size="small" @click="rejectReason = q">{{ q }}</v-chip>
+      </div>
+      <v-textarea
+        v-model="rejectReason"
+        label="반려 사유"
+        rows="3"
+        counter="200"
+        autofocus
+        :rules="[(v) => !!v?.trim() || '사유를 입력해 주세요.', (v) => v.length <= 200 || '200자 이하']"
+      />
+    </ConfirmDialog>
   </div>
 </template>
 
@@ -240,6 +209,9 @@ import { toErrorMessage } from '@/api/http'
 import { wasteTypeOf } from '@/constants/wasteTypes'
 import { percent } from '@/utils/format'
 import EmptyState from '@/components/common/EmptyState.vue'
+import PanelHeader from '@/components/common/PanelHeader.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import PhotoThumb from '@/components/common/PhotoThumb.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 
 const emit = defineEmits(['changed', 'notify'])
@@ -468,17 +440,5 @@ onMounted(load)
   top: 8px;
   right: 8px;
   background: rgba(var(--v-theme-surface), 0.9);
-}
-kbd {
-  display: inline-block;
-  min-width: 18px;
-  padding: 0 4px;
-  margin: 0 1px;
-  border: 1px solid rgba(var(--v-border-color), 0.3);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  font-family: inherit;
-  font-size: 0.7rem;
-  text-align: center;
 }
 </style>

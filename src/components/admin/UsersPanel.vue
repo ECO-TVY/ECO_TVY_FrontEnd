@@ -1,17 +1,16 @@
 <template>
   <div>
-    <div class="d-flex align-center flex-wrap ga-2 mb-4">
-      <div>
-        <div class="text-h6">사용자</div>
-        <div class="text-body-2 text-medium-emphasis">
-          사용자 권한을 바꾸거나 새 관리자 계정을 만듭니다. 권한 변경은 관리자 기능에 즉시 반영됩니다.
-        </div>
-      </div>
-      <v-spacer />
-      <v-btn color="primary" prepend-icon="mdi-shield-account-outline" @click="openCreate">
-        관리자 계정 만들기
-      </v-btn>
-    </div>
+    <PanelHeader
+      title="사용자"
+      description="사용자 권한을 바꾸거나 새 관리자 계정을 만듭니다. 권한 변경은 관리자 기능에 즉시 반영됩니다."
+      :refreshable="false"
+    >
+      <template #actions>
+        <v-btn color="primary" variant="flat" prepend-icon="mdi-shield-account-outline" @click="openCreate">
+          관리자 계정 만들기
+        </v-btn>
+      </template>
+    </PanelHeader>
 
     <v-form class="d-flex ga-2 mb-4" @submit.prevent="search">
       <v-text-field
@@ -19,13 +18,12 @@
         label="이메일 또는 닉네임 검색"
         prepend-inner-icon="mdi-magnify"
         density="compact"
-        variant="outlined"
         hide-details
         clearable
         class="search-field"
         @click:clear="clearSearch"
       />
-      <v-btn type="submit" variant="tonal" color="primary" height="40" :loading="loading">검색</v-btn>
+      <v-btn type="submit" variant="outlined" height="40" :loading="loading">검색</v-btn>
     </v-form>
 
     <v-alert
@@ -40,10 +38,11 @@
     />
 
     <v-skeleton-loader v-if="loading && !users.length" type="list-item-two-line@4" />
-    <div v-else-if="!users.length && !error" class="text-center text-medium-emphasis py-10">
-      <v-icon icon="mdi-account-search-outline" size="44" class="mb-2" />
-      <div>{{ appliedQuery ? `'${appliedQuery}'에 해당하는 사용자가 없습니다.` : '사용자가 없습니다.' }}</div>
-    </div>
+    <EmptyState
+      v-else-if="!users.length && !error"
+      icon="mdi-account-search-outline"
+      :text="appliedQuery ? `'${appliedQuery}'에 해당하는 사용자가 없습니다.` : '사용자가 없습니다.'"
+    />
 
     <template v-else>
       <v-list class="pa-0" lines="two">
@@ -56,8 +55,8 @@
           <v-list-item-title class="d-flex align-center flex-wrap ga-1">
             <span class="font-weight-medium">{{ u.nickname }}</span>
             <v-chip v-if="u.role === 'ADMIN'" size="x-small" color="primary" variant="flat">관리자</v-chip>
-            <v-chip v-if="u.id === myId" size="x-small" variant="outlined">나</v-chip>
-            <v-chip v-if="!u.active" size="x-small" color="grey" variant="tonal">비활성</v-chip>
+            <v-chip v-if="u.id === myId" size="x-small">나</v-chip>
+            <v-chip v-if="!u.active" size="x-small">비활성</v-chip>
           </v-list-item-title>
           <v-list-item-subtitle>
             {{ u.email }}
@@ -83,7 +82,6 @@
             </v-btn>
             <v-btn
               v-else
-              variant="outlined"
               size="small"
               color="primary"
               :loading="busyId === u.id"
@@ -115,23 +113,22 @@
     </template>
 
     <!-- 비밀번호 초기화 확인 -->
-    <v-dialog v-model="resetDialog" max-width="440">
-      <v-card title="비밀번호 초기화">
-        <v-card-text>
-          <b>{{ resetTarget?.nickname }}</b>({{ resetTarget?.email }})의 비밀번호를 임시 비밀번호로 바꿀까요?
-          <ul class="text-body-2 text-medium-emphasis mt-3 pl-4">
-            <li>지금 비밀번호로는 더 이상 로그인할 수 없습니다.</li>
-            <li>임시 비밀번호로 로그인하면 바로 새 비밀번호를 설정해야 합니다.</li>
-            <li>이미 보낸 재설정 메일 링크도 무효가 됩니다.</li>
-          </ul>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="resetDialog = false">취소</v-btn>
-          <v-btn color="error" variant="flat" :loading="resetting" @click="applyReset">초기화</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog
+      v-model="resetDialog"
+      title="비밀번호 초기화"
+      confirm-text="초기화"
+      danger
+      :max-width="440"
+      :loading="resetting"
+      @confirm="applyReset"
+    >
+      <b>{{ resetTarget?.nickname }}</b>({{ resetTarget?.email }})의 비밀번호를 임시 비밀번호로 바꿀까요?
+      <ul class="text-medium-emphasis mt-3 pl-4">
+        <li>지금 비밀번호로는 더 이상 로그인할 수 없습니다.</li>
+        <li>임시 비밀번호로 로그인하면 바로 새 비밀번호를 설정해야 합니다.</li>
+        <li>이미 보낸 재설정 메일 링크도 무효가 됩니다.</li>
+      </ul>
+    </ConfirmDialog>
 
     <!-- 임시 비밀번호 (한 번만 보여줌) -->
     <v-dialog v-model="tempDialog" max-width="440" persistent>
@@ -161,31 +158,23 @@
     </v-dialog>
 
     <!-- 권한 변경 확인 -->
-    <v-dialog v-model="roleDialog" max-width="440">
-      <v-card :title="roleTarget?.role === 'ADMIN' ? '관리자로 지정' : '관리자 권한 회수'">
-        <v-card-text>
-          <template v-if="roleTarget?.role === 'ADMIN'">
-            <b>{{ roleTarget?.user.nickname }}</b>({{ roleTarget?.user.email }})에게 관리자 권한을 줄까요?
-            오분류 검수, 학습 데이터, 배출 규정, AI 모델, 사용자 권한을 모두 관리할 수 있게 됩니다.
-          </template>
-          <template v-else>
-            <b>{{ roleTarget?.user.nickname }}</b>({{ roleTarget?.user.email }})의 관리자 권한을 회수할까요?
-            관리자 기능은 즉시 사용할 수 없게 됩니다.
-          </template>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="roleDialog = false">취소</v-btn>
-          <v-btn
-            :color="roleTarget?.role === 'ADMIN' ? 'primary' : 'error'"
-            variant="flat"
-            @click="applyRole"
-          >
-            {{ roleTarget?.role === 'ADMIN' ? '지정' : '회수' }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog
+      v-model="roleDialog"
+      :title="roleTarget?.role === 'ADMIN' ? '관리자로 지정' : '관리자 권한 회수'"
+      :confirm-text="roleTarget?.role === 'ADMIN' ? '지정' : '회수'"
+      :danger="roleTarget?.role !== 'ADMIN'"
+      :max-width="440"
+      @confirm="applyRole"
+    >
+      <template v-if="roleTarget?.role === 'ADMIN'">
+        <b>{{ roleTarget?.user.nickname }}</b>({{ roleTarget?.user.email }})에게 관리자 권한을 줄까요? 오분류 검수,
+        학습 데이터, 배출 규정, AI 모델, 사용자 권한을 모두 관리할 수 있게 됩니다.
+      </template>
+      <template v-else>
+        <b>{{ roleTarget?.user.nickname }}</b>({{ roleTarget?.user.email }})의 관리자 권한을 회수할까요? 관리자 기능은
+        즉시 사용할 수 없게 됩니다.
+      </template>
+    </ConfirmDialog>
 
     <!-- 관리자 계정 만들기 -->
     <v-dialog v-model="createDialog" max-width="460">
@@ -201,14 +190,12 @@
               label="이메일"
               type="email"
               autocomplete="off"
-              variant="outlined"
               :rules="rules.email"
               class="mb-2"
             />
             <v-text-field
               v-model="form.nickname"
               label="닉네임"
-              variant="outlined"
               counter="20"
               :rules="rules.nickname"
               class="mb-2"
@@ -219,7 +206,6 @@
               :type="showPassword ? 'text' : 'password'"
               autocomplete="new-password"
               :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-              variant="outlined"
               hint="영문과 숫자를 포함해 8자 이상"
               :rules="rules.password"
               @click:append-inner="showPassword = !showPassword"
@@ -238,6 +224,10 @@
 </template>
 
 <script setup>
+import PanelHeader from '@/components/common/PanelHeader.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import { formatDate } from '@/utils/format'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { changeUserRole, createAdminAccount, fetchAdminUsers, resetUserPassword } from '@/api/admin'
 import { toErrorMessage } from '@/api/http'
@@ -286,11 +276,6 @@ const rules = {
   ]
 }
 
-const dateFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
-const formatDate = (v) => {
-  const d = v ? new Date(v) : null
-  return d && !Number.isNaN(d.getTime()) ? dateFormat.format(d) : '-'
-}
 
 async function fetchPage(p) {
   return fetchAdminUsers({ query: appliedQuery.value, page: p, size: PAGE_SIZE })
@@ -448,8 +433,8 @@ onMounted(search)
   max-width: 360px;
 }
 .temp-box {
-  border: 1px dashed rgba(var(--v-theme-on-surface), 0.3);
-  border-radius: 8px;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
 }
 .temp-password {
   font-size: 1.25rem;
@@ -457,6 +442,6 @@ onMounted(search)
   user-select: all; /* 한 번 클릭으로 전체 선택 */
 }
 .user-row + .user-row {
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 1px solid var(--line);
 }
 </style>

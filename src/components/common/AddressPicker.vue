@@ -10,7 +10,6 @@
         :model-value="display"
         label="주소"
         prepend-inner-icon="mdi-map-marker-outline"
-        variant="outlined"
         readonly
         :rules="rules"
         :disabled="disabled"
@@ -20,7 +19,7 @@
         class="flex-grow-1"
         @click="openPostcode"
       />
-      <v-btn variant="tonal" color="primary" height="56" :disabled="disabled || busy" @click="openPostcode">
+      <v-btn variant="outlined" height="56" :disabled="disabled || busy" @click="openPostcode">
         주소 검색
       </v-btn>
     </div>
@@ -50,23 +49,14 @@
       </v-btn>
     </v-alert>
 
-    <v-dialog v-model="postcodeOpen" max-width="500" :fullscreen="smAndDown">
-      <v-card>
-        <v-card-title class="d-flex align-center">
-          주소 검색
-          <v-spacer />
-          <v-btn icon="mdi-close" variant="text" aria-label="닫기" @click="postcodeOpen = false" />
-        </v-card-title>
-        <div ref="postcodeEl" class="postcode-container" />
-      </v-card>
-    </v-dialog>
+    <PostcodeDialog v-model="postcodeOpen" @select="onPicked" @error="emit('error', $event)" />
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from 'vue'
-import { useDisplay } from 'vuetify'
-import { geocode, getCurrentPosition, searchAddress } from '@/utils/address'
+import { computed, ref } from 'vue'
+import { geocode, getCurrentPosition } from '@/utils/address'
+import PostcodeDialog from './PostcodeDialog.vue'
 
 const model = defineModel({ type: Object, default: null })
 const props = defineProps({
@@ -75,9 +65,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['error', 'busy'])
 
-const { smAndDown } = useDisplay()
-
-const postcodeEl = ref(null)
 const postcodeOpen = ref(false)
 const geocoding = ref(false)
 const locating = ref(false)
@@ -103,23 +90,14 @@ function setBusy(v) {
   emit('busy', v)
 }
 
-async function openPostcode() {
+function openPostcode() {
   if (props.disabled || busy.value) return
   emit('error', '')
   postcodeOpen.value = true
-  await nextTick()
-  await nextTick() // dialog 내용이 그려진 뒤 embed
+}
 
-  let picked
-  try {
-    picked = await searchAddress(postcodeEl.value)
-  } catch (e) {
-    postcodeOpen.value = false
-    emit('error', e.message)
-    return
-  }
-  postcodeOpen.value = false
-
+/** 우편번호 창에서 주소를 고르면 좌표로 변환 */
+async function onPicked(picked) {
   geocoding.value = true
   setBusy(true)
   geocodeError.value = ''
@@ -153,12 +131,3 @@ async function useCurrentPosition() {
   }
 }
 </script>
-
-<style scoped>
-.postcode-container {
-  height: 470px;
-}
-:deep(.v-dialog--fullscreen) .postcode-container {
-  height: calc(100vh - 64px);
-}
-</style>

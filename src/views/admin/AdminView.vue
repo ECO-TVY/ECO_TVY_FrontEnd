@@ -1,33 +1,33 @@
 <template>
   <v-container class="py-6" max-width="1200">
-    <div class="d-flex align-center mb-4">
-      <h1 class="text-h5 font-weight-bold">관리자 대시보드</h1>
-      <v-spacer />
-      <v-btn variant="text" prepend-icon="mdi-refresh" :loading="summary.loading" @click="loadSummary">
-        지표 새로고침
-      </v-btn>
-    </div>
+    <PageHeader title="관리자 대시보드">
+      <template #actions>
+        <v-btn variant="text" prepend-icon="mdi-refresh" :loading="summary.loading" @click="loadSummary">
+          지표 새로고침
+        </v-btn>
+      </template>
+    </PageHeader>
 
     <!-- 핵심 지표: 숫자 하나가 요점이므로 차트 대신 stat tile -->
     <ErrorState v-if="summary.error" :message="summary.error" :retrying="summary.loading" class="mb-4" @retry="loadSummary" />
     <v-row class="mb-2">
       <v-col v-for="tile in tiles" :key="tile.key" cols="6" md="3">
-        <v-card
-          rounded="lg"
-          class="h-100"
-          :link="!!tile.tab"
+        <!-- 탭으로 이어지는 타일은 버튼 (키보드·스크린리더로도 이동 가능) -->
+        <component
+          :is="tile.tab ? 'button' : 'div'"
+          class="tile"
+          :class="{ 'tile--link': tile.tab }"
+          :type="tile.tab ? 'button' : undefined"
           :aria-label="tile.tab ? `${tile.label}: ${tile.value} — ${tile.tabLabel} 탭으로 이동` : undefined"
           @click="tile.tab && (tab = tile.tab)"
         >
-          <v-card-text class="pa-5">
-            <div class="d-flex align-center text-body-2 text-medium-emphasis mb-2">
-              <v-icon :icon="tile.icon" size="small" class="mr-1" />
-              {{ tile.label }}
-            </div>
-            <v-skeleton-loader v-if="summary.loading && !summary.data" type="heading" />
-            <div v-else class="text-h4 font-weight-bold tile-value">
-              {{ tile.value }}<span v-if="tile.unit" class="text-body-1 ml-1">{{ tile.unit }}</span>
-            </div>
+          <StatTile
+            :label="tile.label"
+            :icon="tile.icon"
+            :value="tile.value"
+            :unit="tile.unit"
+            :loading="summary.loading && !summary.data"
+          >
             <v-chip
               v-if="tile.key === 'pending' && summary.data?.pendingMisclassifications > 0"
               size="x-small"
@@ -38,12 +38,12 @@
             >
               검수 필요
             </v-chip>
-          </v-card-text>
-        </v-card>
+          </StatTile>
+        </component>
       </v-col>
     </v-row>
 
-    <v-card rounded="lg">
+    <v-card>
       <v-tabs v-model="tab" color="primary" show-arrows>
         <v-tab value="reports" prepend-icon="mdi-flag-outline">
           오분류 검수
@@ -92,6 +92,9 @@ import { toErrorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { notify as showNotice } from '@/composables/useNotify'
 import ErrorState from '@/components/common/ErrorState.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import StatTile from '@/components/common/StatTile.vue'
+import { formatNumber as fmt } from '@/utils/format'
 import MisclassificationPanel from '@/components/admin/MisclassificationPanel.vue'
 import LocationRulesPanel from '@/components/admin/LocationRulesPanel.vue'
 import AIModelsPanel from '@/components/admin/AIModelsPanel.vue'
@@ -115,7 +118,6 @@ function onReportsChanged({ addedToTraining } = {}) {
 }
 const summary = reactive({ data: null, loading: false, error: '' })
 
-const fmt = (n) => (n == null ? '-' : Number(n).toLocaleString('ko-KR'))
 
 const tiles = computed(() => {
   const d = summary.data || {}
@@ -163,8 +165,26 @@ onMounted(loadSummary)
 </script>
 
 <style scoped>
-.tile-value {
-  font-variant-numeric: tabular-nums;
-  word-break: break-all;
+.tile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  border-radius: var(--radius-card);
+  color: inherit;
+}
+.tile--link {
+  cursor: pointer;
+}
+.tile--link :deep(.stat-tile) {
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.tile--link:hover :deep(.stat-tile),
+.tile--link:focus-visible :deep(.stat-tile) {
+  border-color: rgba(var(--v-theme-on-surface), 0.28);
+}
+.tile--link:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
 }
 </style>

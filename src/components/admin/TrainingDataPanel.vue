@@ -1,26 +1,26 @@
 <template>
   <div>
-    <div class="d-flex align-center flex-wrap ga-2 mb-4">
-      <div>
-        <div class="text-h6">학습 데이터</div>
-        <div class="text-body-2 text-medium-emphasis">
-          승인한 오분류 신고의 사진이 정답 라벨별 폴더로 모입니다. 모델 재학습에 그대로 사용할 수 있습니다.
-        </div>
-      </div>
-      <v-spacer />
-      <v-btn variant="text" prepend-icon="mdi-refresh" :loading="loading" @click="load">새로고침</v-btn>
-      <v-btn
-        color="primary"
-        prepend-icon="mdi-download"
-        :loading="exporting"
-        :disabled="!summary?.total"
-        @click="exportCsv"
-      >
-        매니페스트 CSV
-      </v-btn>
-    </div>
+    <PanelHeader
+      title="학습 데이터"
+      description="승인한 오분류 신고의 사진이 정답 라벨별 폴더로 모입니다. 모델 재학습에 그대로 사용할 수 있습니다."
+      :loading="loading"
+      @refresh="load"
+    >
+      <template #actions>
+        <v-btn
+          color="primary"
+          variant="flat"
+          prepend-icon="mdi-download"
+          :loading="exporting"
+          :disabled="!summary?.total"
+          @click="exportCsv"
+        >
+          매니페스트 CSV
+        </v-btn>
+      </template>
+    </PanelHeader>
 
-    <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4" :text="error" />
+    <ErrorState v-if="error" :message="error" class="mb-4" @retry="load" />
     <v-skeleton-loader v-if="loading && !summary" type="paragraph, list-item-two-line@3" />
 
     <template v-else-if="summary">
@@ -60,15 +60,7 @@
           <v-list v-else lines="two" class="pa-0">
             <v-list-item v-for="s in samples" :key="s.id" class="px-0">
               <template #prepend>
-                <v-avatar size="48" rounded="lg" class="mr-3 bg-surface-container">
-                  <v-img :src="s.imageUrl" :alt="`샘플 #${s.id}`" cover>
-                    <template #error>
-                      <div class="d-flex align-center justify-center fill-height">
-                        <v-icon :icon="typeOf(s.label).icon" color="grey" />
-                      </div>
-                    </template>
-                  </v-img>
-                </v-avatar>
+                <PhotoThumb :src="s.imageUrl" :alt="`샘플 #${s.id}`" :size="48" :icon="typeOf(s.label).icon" class="mr-3" />
               </template>
               <v-list-item-title>
                 <span class="text-medium-emphasis text-decoration-line-through">{{ typeOf(s.predictedLabel).label }}</span>
@@ -95,19 +87,10 @@
       </v-row>
     </template>
 
-    <v-dialog v-model="removeDialog" max-width="420">
-      <v-card title="학습 데이터에서 제외">
-        <v-card-text>
-          샘플 #{{ removeTarget?.id }}(<b>{{ typeOf(removeTarget?.label).label }}</b>)을 데이터셋에서 제외할까요?
-          저장소의 복사본도 삭제되며, 원본 분류 기록은 유지됩니다.
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="removeDialog = false">취소</v-btn>
-          <v-btn color="error" variant="flat" :loading="removing" @click="remove">제외</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog v-model="removeDialog" title="학습 데이터에서 제외" confirm-text="제외" danger :loading="removing" @confirm="remove">
+      샘플 #{{ removeTarget?.id }}(<b>{{ typeOf(removeTarget?.label).label }}</b>)을 데이터셋에서 제외할까요? 저장소의
+      복사본도 삭제되며, 원본 분류 기록은 유지됩니다.
+    </ConfirmDialog>
   </div>
 </template>
 
@@ -121,6 +104,10 @@ import {
 } from '@/api/admin'
 import { toErrorMessage } from '@/api/http'
 import RankedBars from '@/components/common/RankedBars.vue'
+import PanelHeader from '@/components/common/PanelHeader.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import PhotoThumb from '@/components/common/PhotoThumb.vue'
+import ErrorState from '@/components/common/ErrorState.vue'
 import { formatDateTime } from '@/utils/format'
 import { WASTE_TYPES, wasteTypeOf } from '@/constants/wasteTypes'
 
@@ -213,7 +200,7 @@ onMounted(load)
 .dataset-root,
 .dataset-key {
   font-size: 0.75rem;
-  background: rgba(0, 0, 0, 0.05);
+  background: rgb(var(--v-theme-surface-container));
   padding: 1px 4px;
   border-radius: 4px;
   word-break: break-all;

@@ -1,16 +1,15 @@
 <template>
   <div>
-    <div class="d-flex align-center flex-wrap ga-2 mb-4">
-      <div>
-        <div class="text-h6">AI 모델</div>
-        <div class="text-body-2 text-medium-emphasis">
-          활성화한 모델의 서버로 이후의 모든 분류 요청이 전달됩니다. 활성화할 때 서버 연결을 먼저 확인합니다.
-        </div>
-      </div>
-      <v-spacer />
-      <v-btn variant="text" prepend-icon="mdi-refresh" :loading="loading" @click="load">새로고침</v-btn>
-      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">모델 등록</v-btn>
-    </div>
+    <PanelHeader
+      title="AI 모델"
+      description="활성화한 모델의 서버로 이후의 모든 분류 요청이 전달됩니다. 활성화할 때 서버 연결을 먼저 확인합니다."
+      :loading="loading"
+      @refresh="load"
+    >
+      <template #actions>
+        <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="openCreate">모델 등록</v-btn>
+      </template>
+    </PanelHeader>
 
     <v-alert
       v-if="error"
@@ -23,16 +22,14 @@
       @click:close="error = ''"
     />
     <v-skeleton-loader v-if="loading && !models.length" type="list-item-two-line@3" />
-    <div v-else-if="!models.length && !error" class="text-center text-medium-emphasis py-12">
-      <v-icon icon="mdi-robot-outline" size="48" class="mb-2" />
-      <div>등록된 모델이 없습니다.</div>
+    <EmptyState v-else-if="!models.length && !error" icon="mdi-robot-outline" text="등록된 모델이 없습니다.">
       <div class="text-caption">
         모델을 등록하고 활성화하기 전까지는 설정 파일의 기본 AI 서버(ai.model.server.url)가 쓰입니다.
       </div>
-    </div>
+    </EmptyState>
 
     <div v-else>
-      <v-card v-for="m in sortedModels" :key="m.id" variant="outlined" rounded="lg" class="mb-3">
+      <v-card v-for="m in sortedModels" :key="m.id" class="mb-3">
         <div class="d-flex flex-wrap align-center pa-4 ga-3">
           <!-- 글자/아이콘 색은 아바타 배경 토큰의 on-* 색을 따른다 (다크 모드 대비 유지) -->
           <v-avatar :color="m.isActive ? 'primary' : 'surface-container'" size="40">
@@ -41,7 +38,7 @@
           <div class="flex-grow-1 min-w-0">
             <div class="font-weight-bold">
               {{ m.version }}
-              <v-chip v-if="m.isActive" size="x-small" color="primary" variant="flat" class="ml-2">
+              <v-chip v-if="m.isActive" size="x-small" color="success" variant="tonal" class="ml-2">
                 <v-icon icon="mdi-check" start size="x-small" />사용 중
               </v-chip>
             </div>
@@ -70,7 +67,6 @@
             />
             <v-btn
               v-if="!m.isActive"
-              variant="outlined"
               color="primary"
               :loading="activating === m.version"
               :disabled="!!activating"
@@ -84,7 +80,7 @@
     </div>
 
     <!-- 등록 / 수정 -->
-    <v-dialog v-model="formDialog" max-width="520">
+    <v-dialog v-model="formDialog" max-width="520" :persistent="saving">
       <v-card :title="editing ? `${editing.version} 수정` : 'AI 모델 등록'">
         <v-card-text>
           <v-form ref="formRef" @submit.prevent="save">
@@ -92,7 +88,6 @@
               v-model="form.version"
               label="버전"
               placeholder="예: v1.2.0"
-              variant="outlined"
               :disabled="!!editing"
               :hint="editing ? '버전은 바꿀 수 없습니다' : '영문·숫자로 시작, 영문·숫자·. _ - (최대 50자)'"
               persistent-hint
@@ -103,7 +98,6 @@
               v-model="form.modelUrl"
               label="모델 서버 URL"
               placeholder="예: http://ai-server:8000"
-              variant="outlined"
               hint="이 주소의 /predict 로 분류를, /health 로 연결 확인을 합니다"
               persistent-hint
               :rules="rules.modelUrl"
@@ -117,7 +111,6 @@
               min="0"
               max="100"
               step="0.1"
-              variant="outlined"
               :rules="rules.accuracy"
               class="mb-1"
             />
@@ -125,7 +118,6 @@
               v-model="form.description"
               label="설명 (선택)"
               placeholder="예: 대덕구 신고 데이터 300건 추가 학습"
-              variant="outlined"
               rows="2"
               counter="1000"
               :rules="rules.description"
@@ -152,40 +144,25 @@
     </v-dialog>
 
     <!-- 활성화 확인 -->
-    <v-dialog v-model="activateDialog" max-width="440">
-      <v-card title="모델 활성화">
-        <v-card-text>
-          <b>{{ target?.version }}</b>을(를) 활성화할까요?
-          <span v-if="activeModel">현재 사용 중인 <b>{{ activeModel.version }}</b>은 비활성화됩니다.</span>
-          <div class="text-body-2 text-medium-emphasis mt-2">
-            <code>{{ target?.modelUrl }}/health</code> 응답을 확인한 뒤 바로 적용됩니다.
-          </div>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="activateDialog = false">취소</v-btn>
-          <v-btn color="primary" variant="flat" @click="activate">활성화</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog v-model="activateDialog" title="모델 활성화" confirm-text="활성화" :max-width="440" @confirm="activate">
+      <b>{{ target?.version }}</b>을(를) 활성화할까요?
+      <span v-if="activeModel">현재 사용 중인 <b>{{ activeModel.version }}</b>은 비활성화됩니다.</span>
+      <div class="text-medium-emphasis mt-2">
+        <code>{{ target?.modelUrl }}/health</code> 응답을 확인한 뒤 바로 적용됩니다.
+      </div>
+    </ConfirmDialog>
 
     <!-- 삭제 확인 -->
-    <v-dialog v-model="deleteDialog" max-width="420">
-      <v-card title="모델 삭제">
-        <v-card-text>
-          <b>{{ target?.version }}</b>을(를) 삭제할까요? 이 모델로 분류된 기존 기록은 그대로 남습니다.
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="deleteDialog = false">취소</v-btn>
-          <v-btn color="error" variant="flat" :loading="saving" @click="remove">삭제</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog v-model="deleteDialog" title="모델 삭제" confirm-text="삭제" danger :loading="saving" @confirm="remove">
+      <b>{{ target?.version }}</b>을(를) 삭제할까요? 이 모델로 분류된 기존 기록은 그대로 남습니다.
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
+import PanelHeader from '@/components/common/PanelHeader.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { activateAIModel, deleteAIModel, fetchAIModels, registerAIModel, updateAIModel } from '@/api/admin'
 import { toErrorMessage } from '@/api/http'
@@ -340,7 +317,7 @@ onMounted(load)
 <style scoped>
 .model-url {
   font-size: 0.75rem;
-  background: rgba(0, 0, 0, 0.05);
+  background: rgb(var(--v-theme-surface-container));
   padding: 1px 4px;
   border-radius: 4px;
   word-break: break-all;

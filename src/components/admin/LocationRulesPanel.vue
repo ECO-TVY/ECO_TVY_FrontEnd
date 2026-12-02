@@ -1,17 +1,16 @@
 <template>
   <div>
-    <div class="mb-4">
-      <div class="text-h6">지역별 배출 규정</div>
-      <div class="text-body-2 text-medium-emphasis">
-        동네·쓰레기 종류별 배출 요일과 방법입니다. 사용자가 분류하면 주소에 맞는 규정이 안내됩니다.
-      </div>
-    </div>
+    <PanelHeader
+      title="지역별 배출 규정"
+      description="동네·쓰레기 종류별 배출 요일과 방법입니다. 사용자가 분류하면 주소에 맞는 규정이 안내됩니다."
+      :refreshable="false"
+    />
 
     <!-- 지역 선택 -->
     <v-form class="d-flex flex-wrap ga-2 align-start mb-4" @submit.prevent="load">
-      <v-text-field v-model="area.city" label="시/도" placeholder="대전" density="compact" variant="outlined" hide-details class="area-field" />
-      <v-text-field v-model="area.district" label="시/군/구" placeholder="대덕구" density="compact" variant="outlined" hide-details class="area-field" />
-      <v-text-field v-model="area.dong" label="동/읍/면" placeholder="오정동" density="compact" variant="outlined" hide-details class="area-field" />
+      <v-text-field v-model="area.city" label="시/도" placeholder="대전" density="compact" hide-details class="area-field" />
+      <v-text-field v-model="area.district" label="시/군/구" placeholder="대덕구" density="compact" hide-details class="area-field" />
+      <v-text-field v-model="area.dong" label="동/읍/면" placeholder="오정동" density="compact" hide-details class="area-field" />
       <v-btn type="submit" color="primary" variant="tonal" height="40" :loading="loading" :disabled="!areaFilled">
         조회
       </v-btn>
@@ -72,16 +71,7 @@
     <EmptyState v-else-if="!loading" icon="mdi-map-search-outline" text="시/구/동을 입력하거나 [주소로 찾기]로 지역을 고르세요." />
 
     <!-- 지역 주소 검색 -->
-    <v-dialog v-model="areaSearchOpen" max-width="500" :fullscreen="smAndDown">
-      <v-card>
-        <v-card-title class="d-flex align-center">
-          지역 찾기
-          <v-spacer />
-          <v-btn icon="mdi-close" variant="text" aria-label="닫기" @click="areaSearchOpen = false" />
-        </v-card-title>
-        <div ref="areaSearchEl" class="postcode-container" />
-      </v-card>
-    </v-dialog>
+    <PostcodeDialog v-model="areaSearchOpen" title="지역 찾기" @select="onAreaPicked" @error="error = $event" />
 
     <!-- 추가/수정 -->
     <v-dialog v-model="formDialog" max-width="560" :fullscreen="smAndDown" scrollable>
@@ -97,7 +87,6 @@
               item-title="label"
               item-value="value"
               label="쓰레기 종류"
-              variant="outlined"
               :rules="[(v) => !!v || '종류를 선택해 주세요.']"
               class="mb-2"
             />
@@ -118,7 +107,6 @@
                 v-model="form.days"
                 multiple
                 divided
-                variant="outlined"
                 color="primary"
                 density="comfortable"
                 class="day-toggle mb-2"
@@ -129,7 +117,7 @@
                 </v-btn>
               </v-btn-toggle>
               <div class="d-flex flex-wrap ga-1 mb-1">
-                <v-chip v-for="pre in DAY_PRESETS" :key="pre.label" size="small" variant="outlined" @click="form.days = [...pre.days]">
+                <v-chip v-for="pre in DAY_PRESETS" :key="pre.label" size="small" @click="form.days = [...pre.days]">
                   {{ pre.label }}
                 </v-chip>
               </div>
@@ -142,7 +130,6 @@
               v-model="form.disposalDay"
               label="배출 요일 (직접 입력)"
               placeholder="예: 격주 화요일"
-              variant="outlined"
               hint="이 형식은 앱이 '오늘 배출 가능'을 판단하지 못하고 문구만 보여줍니다."
               persistent-hint
               :rules="[(v) => !!v?.trim() || '배출 요일을 입력해 주세요.']"
@@ -152,11 +139,10 @@
               v-model="form.disposalTime"
               label="배출 시간 (선택)"
               placeholder="예: 18:00 ~ 24:00"
-              variant="outlined"
               class="mb-1"
             />
             <div class="d-flex flex-wrap ga-1 mb-3">
-              <v-chip v-for="t in TIME_PRESETS" :key="t" size="small" variant="outlined" @click="form.disposalTime = t">
+              <v-chip v-for="t in TIME_PRESETS" :key="t" size="small" @click="form.disposalTime = t">
                 {{ t }}
               </v-chip>
             </div>
@@ -164,7 +150,6 @@
               v-model="form.disposalGuide"
               label="배출 방법 (선택)"
               placeholder="예: 라벨을 떼고 내용물을 비운 뒤 압착해서 배출"
-              variant="outlined"
               rows="3"
               hint="여러 단계는 줄바꿈이나 마침표로 나누면 사용자 화면에 번호 목록으로 보입니다."
             />
@@ -185,24 +170,15 @@
     </v-dialog>
 
     <!-- 삭제 확인 -->
-    <v-dialog v-model="deleteDialog" max-width="400">
-      <v-card title="규정 삭제">
-        <v-card-text>
-          <b>{{ typeOf(deleteTarget?.wasteType).label }}</b> 배출 규정을 삭제할까요? 이 동네 사용자에게 더 이상
-          배출 요일이 안내되지 않습니다.
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="deleteDialog = false">취소</v-btn>
-          <v-btn color="error" variant="flat" :loading="saving" @click="remove">삭제</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog v-model="deleteDialog" title="규정 삭제" confirm-text="삭제" danger :loading="saving" @confirm="remove">
+      <b>{{ typeOf(deleteTarget?.wasteType).label }}</b> 배출 규정을 삭제할까요? 이 동네 사용자에게 더 이상 배출 요일이
+      안내되지 않습니다.
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import {
   createLocationRule,
@@ -213,7 +189,9 @@ import {
 import { toErrorMessage } from '@/api/http'
 import { WASTE_TYPES, wasteTypeOf } from '@/constants/wasteTypes'
 import { DAY_SHORT, WEEK_ORDER, formatDisposalDays, parseDisposalDays } from '@/utils/schedule'
-import { searchAddress } from '@/utils/address'
+import PanelHeader from '@/components/common/PanelHeader.vue'
+import PostcodeDialog from '@/components/common/PostcodeDialog.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import DisposalStatus from '@/components/waste/DisposalStatus.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
@@ -272,7 +250,6 @@ watch(dayFreeText, (free) => {
 
 // 지역 주소 검색
 const areaSearchOpen = ref(false)
-const areaSearchEl = ref(null)
 const formError = ref('')
 const saving = ref(false)
 
@@ -369,19 +346,13 @@ async function save() {
  * 주소 검색으로 지역 채우기. 백엔드(AddressParts)와 같은 규칙으로 나눈다:
  * 첫 단어 = 시도, 마지막 단어 = 동, 그 사이 = 시군구 ("경기 수원시 영통구 매탄동" → 시군구 "수원시 영통구")
  */
-async function openAreaSearch() {
+function openAreaSearch() {
   areaSearchOpen.value = true
-  await nextTick()
-  await nextTick() // dialog 내용이 그려진 뒤 embed
-  try {
-    const picked = await searchAddress(areaSearchEl.value)
-    Object.assign(area, splitAddress(picked.address))
-    areaSearchOpen.value = false
-    load()
-  } catch (e) {
-    areaSearchOpen.value = false
-    error.value = e.message
-  }
+}
+
+function onAreaPicked(picked) {
+  Object.assign(area, splitAddress(picked.address))
+  load()
 }
 
 function confirmDelete(rule) {
@@ -409,12 +380,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.postcode-container {
-  height: 470px;
-}
-:deep(.v-dialog--fullscreen) .postcode-container {
-  height: calc(100vh - 64px);
-}
 .day-toggle {
   width: 100%;
 }
