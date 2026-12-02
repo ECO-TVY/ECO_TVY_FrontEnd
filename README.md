@@ -32,7 +32,7 @@ npm run dev            # http://localhost:5173
 src/
   api/          axios 인스턴스(http.js), 사용자 API(endpoints.js), 관리자 API(admin.js)
   components/
-    common/     CardHeader, EmptyState, ErrorState, AddressPicker, RankedBars
+    common/     화면 공통 부품 (아래 '공통 컴포넌트' 참고)
     dashboard/  대시보드 카드 (분류, 프로필, 기록, 배출 장소, 통계)
     history/    기록 목록 항목, 기록 상세 시트
     waste/      배출 상태 배너, 배출 방법, 오분류 신고 (분류 결과·기록 상세 공용)
@@ -48,14 +48,43 @@ build/
 
 ## 개발 규칙
 
+### 디자인: 검은 배경 미니멀
+기본은 검은 테마이고, 밝게·자동(기기 설정)은 계정 메뉴에서 고릅니다.
+
+- **색은 의미가 있을 때만.** 주요 버튼은 `color="primary"`(잉크색: 다크에선 흰 바탕+검은 글자) 단색입니다.
+  초록 `secondary`는 브랜드 구체·차트·레벨 진행에, `success/info/warning/error`는 상태에만 씁니다.
+- **그림자 대신 얇은 선.** 카드는 기본으로 테두리만 있고(`flat` + `border`), 상단 바·하단 탭·다이얼로그는 유리 면(반투명 + 흐림)입니다.
+- **장식 금지.** 코너 브래킷, 스캔라인, 대문자 라벨 같은 'HUD' 장식은 쓰지 않습니다. 움직임은 점 구체(`DotOrb`) 하나로 표현합니다.
+- 제목은 크지 않게(카드 제목 17px, 화면 제목 22px), 굵기 600.
+
 ### 색은 테마 토큰으로
 `plugins/vuetify.js`에 라이트/다크 토큰이 정의돼 있습니다. 팔레트 이름(`green-darken-2`)이나 hex 대신 토큰을 쓰세요.
 
 - 템플릿: `color="primary"`, `class="bg-surface-container"`, `color="warning"`
-- CSS: `rgb(var(--v-theme-primary))`, `rgba(var(--v-theme-on-surface), 0.04)`
-- 옅은 배경 + 진한 글자 조합은 `primary-container` / `on-primary-container` (info, warning도 같은 형태)
+- CSS: `rgb(var(--v-theme-secondary))`, `rgba(var(--v-theme-on-surface), 0.04)`, 선은 `var(--line)`·`var(--line-2)`
+- 상태 배너(옅은 배경 + 진한 글자): `success-container`/`on-success-container` (info, warning, error도 같은 형태)
+- 유리 면: `class="glass"`
 
-이렇게 하면 다크 모드가 자동으로 따라옵니다. 대비 기준(WCAG AA)은 토큰 값에 맞춰 두었습니다.
+이렇게 하면 다크·라이트가 자동으로 따라옵니다. 대비 기준(WCAG AA)은 토큰 값에 맞춰 두었습니다.
+
+### 공통 컴포넌트 (`components/common`)
+같은 모양을 화면마다 다시 만들지 말고 아래를 쓰세요.
+
+| 컴포넌트 | 용도 |
+|---|---|
+| `PageHeader` | 화면 제목 (+ 뒤로 가기, 오른쪽 동작) |
+| `CardHeader` | 카드 제목 (아이콘·제목·부제·오른쪽 동작) |
+| `PanelHeader` | 관리자 패널 머리 (제목·설명·새로고침·동작) |
+| `AuthLayout` | 로그인·가입·비밀번호 화면 틀 |
+| `ConfirmDialog` | 확인 창 (`danger`면 빨간 버튼, 확인 중엔 닫히지 않음) |
+| `EmptyState` / `ErrorState` | 빈 상태 / 오류 + 다시 시도 |
+| `PhotoThumb` | 사진 + 못 불러올 때 대체 아이콘 (썸네일 `size`, 카드 이미지 `height`) |
+| `StatTile` | 숫자 하나가 요점인 타일 |
+| `PostcodeDialog` / `AddressPicker` | 우편번호 검색 / 주소 + 좌표 입력 |
+| `DotOrb` | 점 구체 (`state`: idle·busy·success·error, `assemble`: 모이며 등장) |
+| `RankedBars` | 순위 가로 막대 |
+
+날짜·숫자는 `utils/format.js`(`formatDate`, `formatDateTime`, `formatNumber`, `percent`)를 씁니다.
 
 ### 아이콘은 이름만 쓰면 됨
 `<v-icon icon="mdi-recycle" />`처럼 [Material Design Icons](https://pictogrammers.com/library/mdi/) 이름을 그대로 쓰세요.
