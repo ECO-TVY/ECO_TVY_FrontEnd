@@ -60,9 +60,9 @@ const subline = computed(() => {
 }
 /* 테마 토큰: *-container 배경 + on-*-container 글자 (대비 7:1 이상, 다크 모드 대응) */
 .status--now {
-  background: rgb(var(--v-theme-primary-container));
-  color: rgb(var(--v-theme-on-primary-container));
-  border-color: rgba(var(--v-theme-primary), 0.25);
+  background: rgb(var(--v-theme-success-container));
+  color: rgb(var(--v-theme-on-success-container));
+  border-color: rgba(var(--v-theme-success), 0.25);
 }
 .status--today {
   background: rgb(var(--v-theme-info-container));

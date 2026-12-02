@@ -1,5 +1,5 @@
 <template>
-  <v-card class="h-100" rounded="lg">
+  <v-card class="h-100">
     <!-- 이미 정보가 있으면 갱신 중에도 스켈레톤으로 바꾸지 않는다 (분류 후 깜빡임 방지) -->
     <v-card-text v-if="loading && !user" :class="compact ? 'pa-4' : 'pa-6'">
       <v-skeleton-loader :type="compact ? 'list-item-avatar' : 'list-item-avatar-two-line, paragraph'" />
@@ -8,19 +8,18 @@
     <!-- 모바일: 분류 카드를 먼저 보여주기 위해 한 줄 요약으로 -->
     <v-card-text v-else-if="user && compact" class="pa-4">
       <div class="d-flex align-center">
-        <v-avatar color="primary" size="36" class="mr-3 flex-shrink-0">
+        <v-avatar color="surface-container-high" size="36" class="mr-3 flex-shrink-0">
           <span class="text-subtitle-1">{{ user.nickname?.charAt(0) }}</span>
         </v-avatar>
         <div class="min-w-0 flex-grow-1">
           <div class="d-flex align-baseline">
             <span class="text-subtitle-1 font-weight-bold text-truncate">{{ user.nickname }}님</span>
-            <span class="text-body-2 font-weight-bold ml-2 text-primary">Lv.{{ level }}</span>
+            <span class="text-body-2 font-weight-bold ml-2 text-secondary">Lv.{{ level }}</span>
             <v-spacer />
             <span class="text-caption text-medium-emphasis ml-2 flex-shrink-0">{{ total }}회 · {{ remaining }}회 남음</span>
           </div>
           <v-progress-linear
             :model-value="progress"
-            color="primary"
             height="4"
             rounded
             class="mt-1"
@@ -40,7 +39,7 @@
 
     <v-card-text v-else-if="user" class="pa-6">
       <div class="d-flex align-center mb-4">
-        <v-avatar color="primary" size="48" class="mr-3">
+        <v-avatar color="surface-container-high" size="48" class="mr-3">
           <span class="text-h6">{{ user.nickname?.charAt(0) }}</span>
         </v-avatar>
         <div class="min-w-0">
@@ -62,14 +61,8 @@
       </div>
 
       <div class="d-flex ga-3 mb-4">
-        <div class="stat flex-1-1">
-          <div class="text-caption text-medium-emphasis">배출 레벨</div>
-          <div class="text-h4 font-weight-bold">Lv.{{ level }}</div>
-        </div>
-        <div class="stat flex-1-1">
-          <div class="text-caption text-medium-emphasis">총 분류 횟수</div>
-          <div class="text-h4 font-weight-bold">{{ total }}<span class="text-body-1">회</span></div>
-        </div>
+        <StatTile label="배출 레벨" :value="`Lv.${level}`" flat class="flex-1-1" />
+        <StatTile label="총 분류 횟수" :value="total" unit="회" flat class="flex-1-1" />
       </div>
 
       <div class="d-flex justify-space-between text-caption text-medium-emphasis mb-1">
@@ -78,8 +71,7 @@
       </div>
       <v-progress-linear
         :model-value="progress"
-        color="primary"
-        height="8"
+        height="6"
         rounded
         :aria-label="`다음 레벨 진행률 ${progress}%`"
       />
@@ -94,6 +86,7 @@
 <script setup>
 import { computed } from 'vue'
 import ErrorState from '@/components/common/ErrorState.vue'
+import StatTile from '@/components/common/StatTile.vue'
 
 const props = defineProps({
   user: { type: Object, default: null },
@@ -112,11 +105,6 @@ const progress = computed(() => ((total.value % PER_LEVEL) / PER_LEVEL) * 100)
 </script>
 
 <style scoped>
-.stat {
-  background: rgb(var(--v-theme-surface-container));
-  border-radius: 8px;
-  padding: 12px 16px;
-}
 .min-w-0 {
   min-width: 0;
 }

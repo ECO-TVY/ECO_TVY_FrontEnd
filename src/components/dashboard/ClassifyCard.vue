@@ -42,8 +42,10 @@
               <div class="text-body-2">{{ isTouch ? '눌러서 사진을 선택하세요' : '클릭하거나 사진을 끌어다 놓으세요' }}</div>
               <div class="text-caption">JPG, PNG · 최대 20MB</div>
             </div>
-            <!-- 분석 중 스캔 효과 (모션 줄이기 설정이면 정지) -->
-            <div v-if="classifying" class="scan" aria-hidden="true"><span class="scan-line" /></div>
+            <!-- 분석 중: 사진을 어둡게 하고 점 구체가 출렁인다 -->
+            <div v-if="classifying" class="busy-overlay" aria-hidden="true">
+              <DotOrb :size="120" state="busy" />
+            </div>
           </div>
 
           <!-- capture가 있으면 모바일에서 카메라만 열리므로 앨범용 input은 capture 없이 따로 둔다 -->
@@ -60,8 +62,8 @@
           <div v-if="isTouch" class="d-flex ga-2 mt-3">
             <v-btn
               class="flex-1-1"
-              :variant="file ? 'tonal' : 'flat'"
-              color="primary"
+              :variant="file ? 'outlined' : 'flat'"
+              :color="file ? undefined : 'primary'"
               prepend-icon="mdi-camera-outline"
               :disabled="classifying"
               @click="pickFile('camera')"
@@ -70,8 +72,7 @@
             </v-btn>
             <v-btn
               class="flex-1-1"
-              variant="tonal"
-              color="primary"
+              variant="outlined"
               prepend-icon="mdi-image-multiple-outline"
               :disabled="classifying"
               @click="pickFile('album')"
@@ -89,7 +90,6 @@
               <v-progress-circular
                 :model-value="stage === 'upload' ? uploadPct : undefined"
                 :indeterminate="stage !== 'upload'"
-                color="primary"
                 size="40"
                 width="4"
                 class="mr-3"
@@ -181,7 +181,7 @@
             v-else
             class="h-100 d-flex flex-column align-center justify-center text-medium-emphasis text-center py-8"
           >
-            <v-icon icon="mdi-recycle" size="48" class="mb-2" />
+            <DotOrb :size="88" class="mb-3" />
             <div class="text-body-2">사진을 고르면 바로 분석을 시작해요.</div>
           </div>
         </v-col>
@@ -200,6 +200,7 @@ import DisposalStatus from '@/components/waste/DisposalStatus.vue'
 import DisposalGuide from '@/components/waste/DisposalGuide.vue'
 import ReportPicker from '@/components/waste/ReportPicker.vue'
 import CardHeader from '@/components/common/CardHeader.vue'
+import DotOrb from '@/components/common/DotOrb.vue'
 import { usePendingPhotoStore } from '@/stores/pendingPhoto'
 
 const emit = defineEmits(['classified', 'reported'])
@@ -366,8 +367,9 @@ onBeforeUnmount(() => {
   aspect-ratio: 1 / 1;
   max-height: 260px; /* 모바일 전체 너비에서 정사각형이 너무 커지지 않도록 */
   width: 100%;
-  border: 2px dashed rgba(var(--v-border-color), 0.3);
-  border-radius: 12px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.22);
+  border-radius: var(--radius-card);
+  background: rgb(var(--v-theme-surface-container));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -380,8 +382,8 @@ onBeforeUnmount(() => {
 .dropzone:hover,
 .dropzone:focus-visible,
 .dropzone--over {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.06);
+  border-color: rgba(var(--v-theme-on-surface), 0.5);
+  background: rgb(var(--v-theme-surface-container-high));
   outline: none;
 }
 .dropzone--filled {
@@ -396,35 +398,16 @@ onBeforeUnmount(() => {
   object-fit: cover;
 }
 
-/* 분석 중 스캔 효과 */
-.scan {
+/* 분석 중: 사진 위에 어두운 막 + 점 구체 */
+.busy-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(var(--v-theme-primary), 0.18);
+  display: grid;
+  place-items: center;
+  background: rgba(10, 10, 11, 0.55);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   pointer-events: none;
-}
-.scan-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgb(var(--v-theme-primary-container));
-  box-shadow: 0 0 12px 4px rgba(var(--v-theme-primary), 0.6);
-  animation: scan 1.6s ease-in-out infinite alternate;
-}
-@keyframes scan {
-  from {
-    top: 4%;
-  }
-  to {
-    top: 94%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .scan-line {
-    animation: none;
-    top: 50%;
-  }
 }
 
 .progress-panel {

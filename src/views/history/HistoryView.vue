@@ -1,9 +1,6 @@
 <template>
   <v-container class="py-6" max-width="800">
-    <div class="d-flex align-center mb-4">
-      <v-btn icon="mdi-arrow-left" variant="text" :to="{ name: 'home' }" aria-label="대시보드로" class="mr-1" />
-      <h1 class="text-h5 font-weight-bold">분류 기록</h1>
-    </div>
+    <PageHeader title="분류 기록" :back="{ name: 'home' }" back-label="대시보드로" />
 
     <!-- 종류 필터: 서버에서 거르므로 아직 불러오지 않은 옛 기록까지 찾는다 -->
     <v-chip-group v-model="filter" class="mb-2" selected-class="text-primary" mandatory @update:model-value="reload">
@@ -20,14 +17,9 @@
       </v-chip>
     </v-chip-group>
 
-    <v-alert v-if="firstError" type="error" variant="tonal" class="mb-4">
-      {{ firstError }}
-      <template #append>
-        <v-btn variant="text" size="small" @click="reload">다시 시도</v-btn>
-      </template>
-    </v-alert>
+    <ErrorState v-if="firstError" :message="firstError" class="mb-4" @retry="reload" />
 
-    <v-card v-else rounded="lg">
+    <v-card v-else class="history-card">
       <v-infinite-scroll :key="scrollKey" empty-text="" @load="loadMore">
         <template v-if="!items.length && !loading">
           <div class="text-center text-medium-emphasis py-12">
@@ -74,6 +66,8 @@
 </template>
 
 <script setup>
+import PageHeader from '@/components/common/PageHeader.vue'
+import ErrorState from '@/components/common/ErrorState.vue'
 import { computed, reactive, ref } from 'vue'
 import { fetchHistory } from '@/api/endpoints'
 import { toErrorMessage } from '@/api/http'
@@ -147,11 +141,19 @@ function onReported(id) {
 </script>
 
 <style scoped>
+/* 날짜 머리가 페이지 스크롤에 붙도록: 카드와 무한 스크롤 영역이 스크롤·잘림을 만들지 않게 */
+.history-card,
+.history-card :deep(.v-infinite-scroll) {
+  overflow: visible !important;
+}
 .group-header {
   position: sticky;
-  top: 0;
+  /* 고정된 상단 바 바로 아래에 붙도록 */
+  top: var(--v-layout-top, 0px);
   z-index: 1;
-  background: rgb(var(--v-theme-surface));
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   font-weight: 600;
 }
 </style>

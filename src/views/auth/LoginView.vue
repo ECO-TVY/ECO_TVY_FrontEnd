@@ -1,89 +1,77 @@
 <template>
-  <v-container class="fill-height login-bg" fluid>
-    <v-row justify="center" align="center">
-      <v-col cols="12" sm="8" md="5" lg="4">
-        <v-card class="pa-6 pa-sm-8" elevation="8" rounded="lg">
-          <div class="text-center mb-6">
-            <v-avatar color="primary" size="64" class="mb-3">
-              <v-icon icon="mdi-recycle" size="36" color="white" />
-            </v-avatar>
-            <h1 class="text-h5 font-weight-bold">ECO_TVY</h1>
-            <p class="text-body-2 text-medium-emphasis mt-1">AI 쓰레기 분류 대시보드</p>
-          </div>
+  <AuthLayout title="ECO_TVY" subtitle="사진 한 장으로 분리배출을 알려 주는 AI">
+    <v-alert
+      v-if="route.query.registered && !errorMessage"
+      type="success"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+      text="가입이 완료되었습니다. 로그인해 주세요."
+    />
+    <v-alert
+      v-if="errorMessage"
+      type="error"
+      variant="tonal"
+      density="compact"
+      class="mb-4"
+      :text="errorMessage"
+    />
 
-          <v-alert
-            v-if="route.query.registered && !errorMessage"
-            type="success"
-            variant="tonal"
-            density="compact"
-            class="mb-4"
-            text="가입이 완료되었습니다. 로그인해 주세요."
-          />
-          <v-alert
-            v-if="errorMessage"
-            type="error"
-            variant="tonal"
-            density="compact"
-            class="mb-4"
-            :text="errorMessage"
-          />
+    <v-form ref="formRef" @submit.prevent="onSubmit">
+      <v-text-field
+        v-model="email"
+        label="이메일"
+        type="email"
+        autocomplete="username"
+        prepend-inner-icon="mdi-email-outline"
+        variant="outlined"
+        :rules="emailRules"
+        :disabled="loading"
+        autofocus
+        class="mb-2"
+      />
+      <v-text-field
+        v-model="password"
+        label="비밀번호"
+        :type="showPassword ? 'text' : 'password'"
+        autocomplete="current-password"
+        prepend-inner-icon="mdi-lock-outline"
+        :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+        variant="outlined"
+        :rules="passwordRules"
+        :disabled="loading"
+        class="mb-2"
+        @click:append-inner="showPassword = !showPassword"
+      />
+      <v-btn
+        type="submit"
+        color="primary"
+        size="large"
+        block
+        :loading="loading"
+      >
+        로그인
+      </v-btn>
+    </v-form>
 
-          <v-form ref="formRef" @submit.prevent="onSubmit">
-            <v-text-field
-              v-model="email"
-              label="이메일"
-              type="email"
-              autocomplete="username"
-              prepend-inner-icon="mdi-email-outline"
-              variant="outlined"
-              :rules="emailRules"
-              :disabled="loading"
-              autofocus
-              class="mb-2"
-            />
-            <v-text-field
-              v-model="password"
-              label="비밀번호"
-              :type="showPassword ? 'text' : 'password'"
-              autocomplete="current-password"
-              prepend-inner-icon="mdi-lock-outline"
-              :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-              variant="outlined"
-              :rules="passwordRules"
-              :disabled="loading"
-              class="mb-2"
-              @click:append-inner="showPassword = !showPassword"
-            />
-            <v-btn
-              type="submit"
-              color="primary"
-              size="large"
-              block
-              :loading="loading"
-            >
-              로그인
-            </v-btn>
-          </v-form>
+    <div class="text-right mt-2">
+      <router-link :to="{ name: 'forgot-password' }" class="text-body-2 text-medium-emphasis">
+        비밀번호를 잊으셨나요?
+      </router-link>
+    </div>
 
-          <div class="text-right mt-2">
-            <router-link :to="{ name: 'forgot-password' }" class="text-body-2 text-medium-emphasis">
-              비밀번호를 잊으셨나요?
-            </router-link>
-          </div>
 
-          <div class="text-center text-body-2 mt-6">
-            아직 계정이 없으신가요?
-            <router-link :to="{ name: 'register', query: route.query }" class="text-primary">
-              회원가입
-            </router-link>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
-  </v-container>
+    <template #footer>
+      아직 계정이 없으신가요?
+      <router-link :to="{ name: 'register', query: route.query }" class="text-primary">
+        회원가입
+      </router-link>
+    </template>
+  </AuthLayout>
 </template>
 
 <script setup>
+import AuthLayout from '@/components/common/AuthLayout.vue'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -129,12 +117,3 @@ async function onSubmit() {
 }
 </script>
 
-<style scoped>
-.login-bg {
-  background: linear-gradient(
-    135deg,
-    rgb(var(--v-theme-primary-container)) 0%,
-    rgb(var(--v-theme-background)) 100%
-  );
-}
-</style>

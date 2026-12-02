@@ -1,17 +1,14 @@
 <template>
   <v-container class="py-8" max-width="520">
-    <v-card rounded="lg" class="pa-6 pa-sm-8">
-      <div class="d-flex align-center mb-2">
-        <v-icon icon="mdi-lock-reset" color="primary" class="mr-2" />
-        <h1 class="text-h6 font-weight-bold">비밀번호 변경</h1>
-      </div>
+    <PageHeader title="비밀번호 변경" />
+    <v-card class="pa-6 pa-sm-8">
 
       <v-alert
         v-if="forced"
         type="warning"
         variant="tonal"
         density="compact"
-        class="my-4"
+        class="mb-4"
         icon="mdi-shield-alert-outline"
         text="관리자가 설정한 초기 비밀번호로 로그인했습니다. 계속하려면 새 비밀번호로 변경해 주세요."
       />
@@ -69,16 +66,16 @@
         </div>
       </v-form>
     </v-card>
-
-    <v-snackbar v-model="done" :timeout="2000" color="grey-darken-4">비밀번호를 변경했습니다.</v-snackbar>
   </v-container>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { toErrorMessage } from '@/api/http'
+import { notify } from '@/composables/useNotify'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -90,7 +87,6 @@ const form = reactive({ current: '', next: '', confirm: '' })
 const show = ref(false)
 const loading = ref(false)
 const errorMessage = ref('')
-const done = ref(false)
 
 // 회원가입과 같은 규칙 (서버도 다시 검사)
 const rules = {
@@ -114,7 +110,7 @@ async function onSubmit() {
   errorMessage.value = ''
   try {
     await authStore.changePassword(form.current, form.next)
-    done.value = true
+    notify('비밀번호를 변경했습니다.', { type: 'success' })
     Object.assign(form, { current: '', next: '', confirm: '' })
     formRef.value.resetValidation()
     // 초기 비밀번호 변경이었다면 이제 다른 화면으로 갈 수 있다

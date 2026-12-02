@@ -1,7 +1,7 @@
 <template>
   <!-- 내 정보: 모바일 하단 내비게이션의 [내 정보] 목적지. 계정 관련 동작을 한 곳에 모은다 -->
   <v-container class="py-6" max-width="640">
-    <h1 class="text-h5 font-weight-bold mb-4">내 정보</h1>
+    <PageHeader title="내 정보" />
 
     <ProfileCard :user="user" :loading="loading" :error="error" class="mb-4" @edit="editOpen = true" @retry="load" />
 
@@ -33,9 +33,9 @@
             mandatory
             @update:model-value="setThemePref"
           >
-            <v-btn value="system" size="small">자동</v-btn>
-            <v-btn value="light" size="small">밝게</v-btn>
             <v-btn value="dark" size="small">어둡게</v-btn>
+            <v-btn value="light" size="small">밝게</v-btn>
+            <v-btn value="system" size="small">자동</v-btn>
           </v-btn-toggle>
         </template>
       </v-list-item>
@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/components/common/PageHeader.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchMe } from '@/api/endpoints'

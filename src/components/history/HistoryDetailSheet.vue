@@ -6,23 +6,10 @@
     :max-width="smAndDown ? undefined : 520"
     scrollable
   >
-    <v-card v-if="item" rounded="lg">
+    <v-card v-if="item">
       <div class="photo-wrap">
-        <v-img :src="item.imageUrl" :alt="`${type.label} 사진`" cover height="240" class="bg-surface-container">
-          <template #error>
-            <div class="d-flex align-center justify-center fill-height text-medium-emphasis">
-              <v-icon :icon="type.icon" size="48" />
-            </div>
-          </template>
-        </v-img>
-        <v-btn
-          icon="mdi-close"
-          size="small"
-          variant="flat"
-          class="close-btn"
-          aria-label="닫기"
-          @click="open = false"
-        />
+        <PhotoThumb :src="item.imageUrl" :alt="`${type.label} 사진`" height="240" :icon="type.icon" />
+        <v-btn icon="mdi-close" size="small" variant="flat" class="close-btn glass" aria-label="닫기" @click="open = false" />
       </div>
 
       <v-card-text class="pa-5">
@@ -56,6 +43,7 @@
 </template>
 
 <script setup>
+import PhotoThumb from '@/components/common/PhotoThumb.vue'
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { VBottomSheet } from 'vuetify/components/VBottomSheet'
@@ -83,7 +71,6 @@ const low = computed(() => props.item?.confidence != null && props.item.confiden
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(255, 255, 255, 0.9);
 }
 .min-w-0 {
   min-width: 0;

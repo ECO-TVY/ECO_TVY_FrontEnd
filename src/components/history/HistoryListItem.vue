@@ -1,15 +1,7 @@
 <template>
   <v-list-item class="px-1" rounded="lg" link :aria-label="`${title} 기록 상세 보기`">
     <template #prepend>
-      <v-avatar size="48" rounded="lg" class="mr-3 bg-surface-container">
-        <v-img :src="item.imageUrl" :alt="`${type.label} 사진`" cover>
-          <template #error>
-            <div class="d-flex align-center justify-center fill-height">
-              <v-icon :icon="type.icon" color="grey" />
-            </div>
-          </template>
-        </v-img>
-      </v-avatar>
+      <PhotoThumb :src="item.imageUrl" :alt="`${type.label} 사진`" :size="48" :icon="type.icon" class="mr-3" />
     </template>
     <v-list-item-title class="font-weight-medium">
       {{ title }}
@@ -28,6 +20,7 @@
 </template>
 
 <script setup>
+import PhotoThumb from '@/components/common/PhotoThumb.vue'
 import { computed } from 'vue'
 import { LOW_CONFIDENCE, wasteTypeOf } from '@/constants/wasteTypes'
 import { formatDateTime, formatTime, percent } from '@/utils/format'
