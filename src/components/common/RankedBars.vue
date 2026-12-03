@@ -1,5 +1,5 @@
 <template>
-  <!-- 순위 가로 막대: 한 가지 색, 많은 순. 이름과 값을 텍스트로 함께 표시해 색에 의존하지 않음 -->
+  <!-- 순위 가로 막대: 많은 순. 행마다 색을 줄 수 있고(쓰레기 종류 색), 이름과 값을 텍스트로 함께 표시해 색에 의존하지 않음 -->
   <ul class="bars" :aria-label="ariaLabel">
     <v-tooltip
       v-for="row in computedRows"
@@ -10,11 +10,15 @@
       <template #activator="{ props: tip }">
         <li class="bar-row" v-bind="tip" tabindex="0">
           <span class="bar-label">
-            <v-icon v-if="row.icon" :icon="row.icon" size="small" class="mr-1 text-medium-emphasis" />
+            <v-icon v-if="row.icon" :icon="row.icon" :color="row.color" size="small" class="mr-1" :class="{ 'text-medium-emphasis': !row.color }" />
             {{ row.label }}
           </span>
           <span class="bar-track">
-            <span v-if="row.count > 0" class="bar-fill" :style="{ width: `${row.width}%` }" />
+            <span
+              v-if="row.count > 0"
+              class="bar-fill"
+              :style="{ width: `${row.width}%`, background: row.color ? `rgb(var(--v-theme-${row.color}))` : undefined }"
+            />
           </span>
           <span class="bar-value" :class="{ 'text-disabled': row.count === 0 }">{{ row.count }}</span>
         </li>
@@ -27,7 +31,7 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  /** [{ key, label, icon?, count }] */
+  /** [{ key, label, icon?, color?(테마 토큰), count }]. color가 없으면 chart-1 한 가지 색 */
   rows: { type: Array, required: true },
   unit: { type: String, default: '' },
   ariaLabel: { type: String, default: '' }

@@ -58,7 +58,16 @@ const dark = {
     'on-warning-container': '#F7D59F',
     'error-container': '#2C1515',
     'on-error-container': '#FFB8B8',
-    'chart-1': '#7EE0B5'
+    'chart-1': '#7EE0B5',
+    // 쓰레기 종류별 색 (constants/wasteTypes.js의 color). 배경 대비 6:1 이상
+    'waste-plastic': '#8AB8FF',
+    'waste-can': '#FF9A8A',
+    'waste-paper': '#E8CD7A',
+    'waste-food': '#B9DB6A',
+    'waste-general': '#A1A1A8',
+    'waste-glass': '#6FD6D0',
+    'waste-battery': '#C4A2FF',
+    'waste-light-bulb': '#F49AD2'
   },
   variables: {
     'border-color': '#FFFFFF',
@@ -99,7 +108,16 @@ const light = {
     'on-warning-container': '#764100',
     'error-container': '#FDECEC',
     'on-error-container': '#8E1B1B',
-    'chart-1': '#1F9D6B'
+    'chart-1': '#1F9D6B',
+    // 쓰레기 종류별 색. 밝은 배경 대비 4.5:1 이상 (햇빛 아래에서도 구분되도록)
+    'waste-plastic': '#2563C9',
+    'waste-can': '#B23A27',
+    'waste-paper': '#7D5B06',
+    'waste-food': '#46700C',
+    'waste-general': '#66666E',
+    'waste-glass': '#0A7069',
+    'waste-battery': '#6E45C9',
+    'waste-light-bulb': '#B0307F'
   },
   variables: {
     'border-color': '#000000',

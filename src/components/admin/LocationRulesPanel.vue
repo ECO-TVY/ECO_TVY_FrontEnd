@@ -54,8 +54,10 @@
         class="rules-table"
       >
         <template #[`item.wasteType`]="{ item }">
-          <v-icon :icon="typeOf(item.wasteType).icon" size="small" class="mr-1 text-medium-emphasis" />
-          {{ typeOf(item.wasteType).label }}
+          <span class="d-inline-flex align-center">
+            <WasteTypeIcon :type="item.wasteType" :size="26" class="mr-2" />
+            {{ typeOf(item.wasteType).label }}
+          </span>
         </template>
         <template #[`item.disposalGuide`]="{ item }">
           <span class="guide">{{ item.disposalGuide || '-' }}</span>
@@ -188,6 +190,7 @@ import {
 } from '@/api/admin'
 import { toErrorMessage } from '@/api/http'
 import { WASTE_TYPES, wasteTypeOf } from '@/constants/wasteTypes'
+import WasteTypeIcon from '@/components/common/WasteTypeIcon.vue'
 import { DAY_SHORT, WEEK_ORDER, formatDisposalDays, parseDisposalDays } from '@/utils/schedule'
 import PanelHeader from '@/components/common/PanelHeader.vue'
 import PostcodeDialog from '@/components/common/PostcodeDialog.vue'

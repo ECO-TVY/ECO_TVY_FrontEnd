@@ -36,7 +36,7 @@ const rows = computed(() => {
   for (const h of props.history) counts[h.wasteType] = (counts[h.wasteType] || 0) + 1
   return Object.entries(counts).map(([value, count]) => {
     const t = wasteTypeOf(value)
-    return { key: value, label: t.label, icon: t.icon, count }
+    return { key: value, label: t.label, icon: t.icon, color: t.color, count }
   })
 })
 </script>
