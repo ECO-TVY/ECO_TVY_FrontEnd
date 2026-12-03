@@ -42,10 +42,8 @@
               <div class="text-body-2">{{ isTouch ? '눌러서 사진을 선택하세요' : '클릭하거나 사진을 끌어다 놓으세요' }}</div>
               <div class="text-caption">JPG, PNG · 최대 20MB</div>
             </div>
-            <!-- 분석 중: 사진을 어둡게 하고 점 구체가 출렁인다 -->
-            <div v-if="classifying" class="busy-overlay" aria-hidden="true">
-              <DotOrb :size="120" state="busy" />
-            </div>
+            <!-- 분석 중: 사진을 살짝 어둡게 (진행 상태는 오른쪽/아래 점 구체가 보여준다) -->
+            <div v-if="classifying" class="busy-overlay" aria-hidden="true" />
           </div>
 
           <!-- capture가 있으면 모바일에서 카메라만 열리므로 앨범용 input은 capture 없이 따로 둔다 -->
@@ -84,72 +82,91 @@
 
         <!-- 결과 영역 -->
         <v-col cols="12" sm="7" aria-live="polite">
-          <!-- 1) 분석 중: 실제 진행 단계(업로드 → 서버 처리)만 보여준다 -->
-          <div v-if="classifying" class="progress-panel">
-            <div class="d-flex align-center mb-3">
-              <v-progress-circular
-                :model-value="stage === 'upload' ? uploadPct : undefined"
-                :indeterminate="stage !== 'upload'"
-                size="40"
-                width="4"
-                class="mr-3"
+          <!--
+            점 구체 하나가 상태를 따라 바뀐다: 대기(천천히 회전) → 분석 중(출렁임) → 결과(종류 색으로 모임) / 오류.
+            AI가 확신하지 못한 결과는 점이 덜 모인 채로 남는다. 같은 요소를 계속 써서 색·모양이 이어서 바뀐다.
+          -->
+          <div class="orb-row" :class="{ 'orb-row--idle': phase === 'idle' }">
+            <div class="orb-wrap" :style="{ width: `${orbSize}px`, height: `${orbSize}px` }">
+              <DotOrb
+                :size="orbSize"
+                :state="orbState"
+                :color="result ? resultType.color : ''"
+                :cohesion="result && lowConfidence ? 0.55 : 1"
+              />
+              <span
+                v-if="result"
+                class="orb-icon glass"
+                :style="{ color: `rgb(var(--v-theme-${resultType.color}))` }"
+                aria-hidden="true"
               >
-                <span v-if="stage === 'upload'" class="text-caption">{{ uploadPct }}</span>
-              </v-progress-circular>
-              <div>
-                <div class="text-subtitle-1 font-weight-bold">{{ stageText }}</div>
-                <div class="text-body-2 text-medium-emphasis">{{ stageSub }}</div>
+                <v-icon :icon="resultType.icon" size="22" />
+              </span>
+            </div>
+
+            <!-- 1) 분석 중: 실제 진행 단계(업로드 → 서버 처리)만 보여준다 -->
+            <div v-if="phase === 'busy'" class="min-w-0">
+              <div class="text-subtitle-1 font-weight-bold">{{ stageText }}</div>
+              <div class="text-body-2 text-medium-emphasis">{{ stageSub }}</div>
+            </div>
+
+            <!-- 2) 오류 -->
+            <div v-else-if="phase === 'error'" class="min-w-0">
+              <div class="text-subtitle-1 font-weight-bold">분류하지 못했어요</div>
+              <div class="text-body-2 text-medium-emphasis">{{ errorMessage }}</div>
+            </div>
+
+            <!-- 3) 결과: 종류 이름을 크게. 색은 구체에만, 글자는 잉크색 -->
+            <div v-else-if="phase === 'result'" class="min-w-0 flex-1-1">
+              <div class="text-caption text-medium-emphasis">분류 결과</div>
+              <div class="text-h5 font-weight-bold result-name">
+                {{ result.wasteTypeDisplayName || resultType.label }}
+              </div>
+              <div class="text-body-2 mt-1" :class="lowConfidence ? 'text-warning' : 'text-medium-emphasis'">
+                <v-icon
+                  :icon="lowConfidence ? 'mdi-alert-outline' : 'mdi-check-decagram-outline'"
+                  size="16"
+                  class="mr-1"
+                />신뢰도 {{ percent(result.confidence) }}
               </div>
             </div>
+
+            <!-- 4) 처음 상태 -->
+            <div v-else class="text-body-2 text-medium-emphasis">사진을 고르면 바로 분석을 시작해요.</div>
+          </div>
+
+          <!-- 분석 중 단계 + 취소 -->
+          <div v-if="phase === 'busy'" class="mt-3">
             <ol class="stages text-body-2">
               <li v-for="s in STAGES" :key="s.key" :class="stageClass(s.key)">
                 <v-icon :icon="stageIcon(s.key)" size="18" class="mr-2" />{{ s.label }}
               </li>
             </ol>
+            <v-progress-linear
+              v-if="stage === 'upload'"
+              :model-value="uploadPct"
+              rounded
+              height="4"
+              class="mt-2"
+              aria-label="업로드 진행률"
+            />
             <v-btn variant="text" size="small" class="mt-2 px-1" prepend-icon="mdi-close" @click="cancel">
               취소
             </v-btn>
           </div>
 
-          <!-- 2) 오류: 같은 사진으로 바로 재시도 -->
-          <v-alert v-else-if="errorMessage" type="error" variant="tonal" class="mb-3">
-            <div class="text-body-2">{{ errorMessage }}</div>
-            <v-btn
-              v-if="retryable && file"
-              size="small"
-              variant="flat"
-              color="error"
-              class="mt-2"
-              prepend-icon="mdi-refresh"
-              @click="classify"
-            >
-              다시 시도
-            </v-btn>
-          </v-alert>
+          <!-- 오류: 같은 사진으로 바로 재시도 -->
+          <v-btn
+            v-else-if="phase === 'error' && retryable && file"
+            variant="outlined"
+            class="mt-3"
+            prepend-icon="mdi-refresh"
+            @click="classify"
+          >
+            다시 시도
+          </v-btn>
 
-          <!-- 3) 결과 -->
-          <div v-else-if="result" class="result">
-            <div class="d-flex align-center mb-3">
-              <v-avatar color="primary-container" size="48" class="mr-3">
-                <v-icon :icon="resultType.icon" color="primary" size="28" />
-              </v-avatar>
-              <div class="min-w-0">
-                <div class="text-caption text-medium-emphasis">분류 결과</div>
-                <div class="text-h5 font-weight-bold">
-                  {{ result.wasteTypeDisplayName || resultType.label }}
-                </div>
-              </div>
-              <v-spacer />
-              <v-chip
-                :color="lowConfidence ? 'warning' : 'primary'"
-                variant="tonal"
-                size="small"
-                :prepend-icon="lowConfidence ? 'mdi-alert-outline' : 'mdi-check-decagram-outline'"
-              >
-                신뢰도 {{ percent(result.confidence) }}
-              </v-chip>
-            </div>
-
+          <div v-else-if="phase === 'result'" class="result mt-4">
             <!-- 신뢰도가 낮으면 결과를 단정하지 않고 확인을 요청 -->
             <v-alert
               v-if="lowConfidence"
@@ -175,15 +192,6 @@
               @reported="emit('reported')"
             />
           </div>
-
-          <!-- 4) 처음 상태 -->
-          <div
-            v-else
-            class="h-100 d-flex flex-column align-center justify-center text-medium-emphasis text-center py-8"
-          >
-            <DotOrb :size="88" class="mb-3" />
-            <div class="text-body-2">사진을 고르면 바로 분석을 시작해요.</div>
-          </div>
         </v-col>
       </v-row>
     </v-card-text>
@@ -192,6 +200,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import { classifyWaste } from '@/api/endpoints'
 import { toErrorMessage } from '@/api/http'
 import { LOW_CONFIDENCE, wasteTypeOf } from '@/constants/wasteTypes'
@@ -236,6 +245,13 @@ let slowTimer = null
 
 const resultType = computed(() => wasteTypeOf(result.value?.wasteType))
 const lowConfidence = computed(() => result.value?.confidence != null && result.value.confidence < LOW_CONFIDENCE)
+
+const { smAndDown } = useDisplay()
+const orbSize = computed(() => (smAndDown.value ? 76 : 96))
+const phase = computed(() =>
+  classifying.value ? 'busy' : errorMessage.value ? 'error' : result.value ? 'result' : 'idle'
+)
+const orbState = computed(() => ({ busy: 'busy', error: 'error', result: 'success' })[phase.value] || 'idle')
 
 const stageText = computed(() => (stage.value === 'upload' ? '사진을 올리는 중' : 'AI가 분석하는 중'))
 const stageSub = computed(() => {
@@ -404,14 +420,39 @@ onBeforeUnmount(() => {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(10, 10, 11, 0.55);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: rgba(10, 10, 11, 0.45);
   pointer-events: none;
 }
 
-.progress-panel {
-  padding: 8px 0;
+.orb-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* 처음 상태: 구체를 가운데 크게 */
+.orb-row--idle {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 0;
+}
+.orb-wrap {
+  position: relative;
+  flex: none;
+}
+/* 구체 가운데 종류 아이콘 (유리 원판 위) */
+.orb-icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.result-name {
+  word-break: keep-all;
 }
 .stages {
   list-style: none;

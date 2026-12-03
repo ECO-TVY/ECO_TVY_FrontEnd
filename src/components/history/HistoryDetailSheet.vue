@@ -14,9 +14,7 @@
 
       <v-card-text class="pa-5">
         <div class="d-flex align-center mb-4">
-          <v-avatar color="primary-container" size="44" class="mr-3">
-            <v-icon :icon="type.icon" color="primary" />
-          </v-avatar>
+          <WasteTypeIcon :type="item.wasteType" :size="44" class="mr-3" />
           <div class="min-w-0">
             <div class="text-h6 font-weight-bold">{{ item.wasteTypeDisplayName || type.label }}</div>
             <div class="text-caption text-medium-emphasis">{{ formatDateTime(item.createdAt) }}</div>
@@ -44,6 +42,7 @@
 
 <script setup>
 import PhotoThumb from '@/components/common/PhotoThumb.vue'
+import WasteTypeIcon from '@/components/common/WasteTypeIcon.vue'
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { VBottomSheet } from 'vuetify/components/VBottomSheet'

@@ -9,10 +9,10 @@
         v-for="t in WASTE_TYPES"
         :key="t.value"
         :value="t.value"
-        :prepend-icon="t.icon"
         variant="outlined"
         filter
       >
+        <v-icon :icon="t.icon" :color="t.color" start />
         {{ t.label }}
       </v-chip>
     </v-chip-group>

@@ -133,6 +133,7 @@ const labelRows = computed(() =>
     key: t.value,
     label: t.label,
     icon: t.icon,
+    color: t.color,
     count: summary.value?.countsByLabel?.[t.value] ?? 0
   }))
 )

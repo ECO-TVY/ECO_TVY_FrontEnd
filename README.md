@@ -48,11 +48,13 @@ build/
 
 ## 개발 규칙
 
-### 디자인: 검은 배경 미니멀
-기본은 검은 테마이고, 밝게·자동(기기 설정)은 계정 메뉴에서 고릅니다.
+### 디자인: 흑백 미니멀 + 쓰레기 종류 색
+기본 테마는 기기 설정(자동)을 따릅니다. 분리수거장(밖, 낮)에서 쓰는 일이 많아서, 밝은 화면을 쓰는 사람에게 검은 화면을 강요하지 않습니다. 계정 메뉴에서 밝게·어둡게로 고정할 수 있습니다.
 
-- **색은 의미가 있을 때만.** 주요 버튼은 `color="primary"`(잉크색: 다크에선 흰 바탕+검은 글자) 단색입니다.
-  초록 `secondary`는 브랜드 구체·차트·레벨 진행에, `success/info/warning/error`는 상태에만 씁니다.
+- **바탕은 흑백, 색은 의미가 있을 때만.** 주요 버튼은 `color="primary"`(잉크색) 단색입니다.
+  - **쓰레기 종류 색**: 종류 8개마다 고유 색이 있습니다(`constants/wasteTypes.js`의 `color`). 분류 결과 구체, 종류 아이콘, 기록의 색 점, 통계 막대, 필터 칩 아이콘에 씁니다. **글자에는 쓰지 않고**, 종류 이름은 항상 글자로 함께 보여줍니다(색만으로 구분하지 않음).
+  - 초록 `secondary`는 브랜드(대기 중 구체·로고)와 레벨 진행에, `success/info/warning/error`는 상태에만 씁니다.
+- **점 구체 = 분류 상태.** 홈의 구체 하나가 대기(천천히 회전) → 분석 중(출렁임) → 결과(종류 색으로 모이고 가운데 종류 아이콘)로 바뀝니다. AI가 확신하지 못한 결과는 점이 덜 모인 채로 남습니다(`cohesion`).
 - **그림자 대신 얇은 선.** 카드는 기본으로 테두리만 있고(`flat` + `border`), 상단 바·하단 탭·다이얼로그는 유리 면(반투명 + 흐림)입니다.
 - **장식 금지.** 코너 브래킷, 스캔라인, 대문자 라벨 같은 'HUD' 장식은 쓰지 않습니다. 움직임은 점 구체(`DotOrb`) 하나로 표현합니다.
 - 제목은 크지 않게(카드 제목 17px, 화면 제목 22px), 굵기 600.
@@ -63,6 +65,7 @@ build/
 - 템플릿: `color="primary"`, `class="bg-surface-container"`, `color="warning"`
 - CSS: `rgb(var(--v-theme-secondary))`, `rgba(var(--v-theme-on-surface), 0.04)`, 선은 `var(--line)`·`var(--line-2)`
 - 상태 배너(옅은 배경 + 진한 글자): `success-container`/`on-success-container` (info, warning, error도 같은 형태)
+- 쓰레기 종류 색: `waste-plastic`, `waste-can`, `waste-paper`, `waste-food`, `waste-general`, `waste-glass`, `waste-battery`, `waste-light-bulb`. 직접 쓰기보다 `wasteTypeOf(type).color`나 `WasteTypeIcon`을 쓰세요. 대비는 다크 6:1, 라이트 4.5:1 이상입니다.
 - 유리 면: `class="glass"`
 
 이렇게 하면 다크·라이트가 자동으로 따라옵니다. 대비 기준(WCAG AA)은 토큰 값에 맞춰 두었습니다.
@@ -81,8 +84,9 @@ build/
 | `PhotoThumb` | 사진 + 못 불러올 때 대체 아이콘 (썸네일 `size`, 카드 이미지 `height`) |
 | `StatTile` | 숫자 하나가 요점인 타일 |
 | `PostcodeDialog` / `AddressPicker` | 우편번호 검색 / 주소 + 좌표 입력 |
-| `DotOrb` | 점 구체 (`state`: idle·busy·success·error, `assemble`: 모이며 등장) |
-| `RankedBars` | 순위 가로 막대 |
+| `DotOrb` | 점 구체 (`state`: idle·busy·success·error, `color`: 색 토큰, `cohesion`: 모인 정도, `assemble`: 모이며 등장) |
+| `WasteTypeIcon` | 쓰레기 종류 아이콘 (종류 색 원 + 아이콘) |
+| `RankedBars` | 순위 가로 막대 (행마다 `color` 토큰 가능) |
 
 날짜·숫자는 `utils/format.js`(`formatDate`, `formatDateTime`, `formatNumber`, `percent`)를 씁니다.
 

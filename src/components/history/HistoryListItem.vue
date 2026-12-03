@@ -4,6 +4,7 @@
       <PhotoThumb :src="item.imageUrl" :alt="`${type.label} 사진`" :size="48" :icon="type.icon" class="mr-3" />
     </template>
     <v-list-item-title class="font-weight-medium">
+      <span class="type-dot" :style="{ background: `rgb(var(--v-theme-${type.color}))` }" aria-hidden="true" />
       {{ title }}
       <span class="text-body-2 ml-1" :class="low ? 'text-warning' : 'text-medium-emphasis'">
         {{ percent(item.confidence, '') }}
@@ -36,3 +37,15 @@ const type = computed(() => wasteTypeOf(props.item.wasteType))
 const title = computed(() => props.item.wasteTypeDisplayName || type.value.label)
 const low = computed(() => props.item.confidence != null && props.item.confidence < LOW_CONFIDENCE)
 </script>
+
+<style scoped>
+/* 종류 색 점 (이름은 바로 옆 글자로 표시) */
+.type-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+</style>
