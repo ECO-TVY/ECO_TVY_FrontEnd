@@ -33,9 +33,9 @@
             mandatory
             @update:model-value="setThemePref"
           >
-            <v-btn value="dark" size="small">어둡게</v-btn>
-            <v-btn value="light" size="small">밝게</v-btn>
             <v-btn value="system" size="small">자동</v-btn>
+            <v-btn value="light" size="small">밝게</v-btn>
+            <v-btn value="dark" size="small">어둡게</v-btn>
           </v-btn-toggle>
         </template>
       </v-list-item>

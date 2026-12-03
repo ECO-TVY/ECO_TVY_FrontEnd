@@ -3,11 +3,11 @@ import { useTheme } from 'vuetify'
 import { THEME_STORAGE_KEY, readThemePref, resolveTheme } from '@/plugins/vuetify'
 
 /**
- * 화면 테마 설정: 'dark'(기본) | 'light' | 'system'(기기 설정 따름).
+ * 화면 테마 설정: 'system'(기본, 기기 설정 따름) | 'dark' | 'light'.
  * 브라우저별 편의 설정이라 localStorage에만 저장한다.
  */
 const pref = ref(readThemePref())
-const media = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-color-scheme: light)') : null
+const media = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-color-scheme: dark)') : null
 let listening = false
 
 export function useThemePreference() {

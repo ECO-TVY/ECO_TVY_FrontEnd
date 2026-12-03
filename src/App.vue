@@ -61,9 +61,9 @@
                     class="mt-2"
                     @update:model-value="setThemePref"
                   >
-                    <v-btn value="dark" size="small" aria-label="어둡게"><v-icon icon="mdi-weather-night" /></v-btn>
-                    <v-btn value="light" size="small" aria-label="밝게"><v-icon icon="mdi-white-balance-sunny" /></v-btn>
                     <v-btn value="system" size="small">자동</v-btn>
+                    <v-btn value="light" size="small" aria-label="밝게"><v-icon icon="mdi-white-balance-sunny" /></v-btn>
+                    <v-btn value="dark" size="small" aria-label="어둡게"><v-icon icon="mdi-weather-night" /></v-btn>
                   </v-btn-toggle>
                 </v-list-item>
                 <v-divider class="my-1" />

@@ -112,20 +112,24 @@ const light = {
   }
 }
 
-export const THEME_STORAGE_KEY = 'ecotvy.theme' // 'light' | 'dark' | 'system'
+export const THEME_STORAGE_KEY = 'ecotvy.theme' // 'light' | 'dark' | 'system'(기본)
 
-/** 저장된 설정이 없으면 검은 테마가 기본 */
+/**
+ * 저장된 설정이 없으면 기기 설정을 따른다.
+ * 분리수거장(밖, 낮)에서 쓰는 일이 많아 밝은 화면을 쓰는 사람에게 갑자기 검은 화면을 띄우지 않는다.
+ */
 export function readThemePref() {
   try {
     const v = localStorage.getItem(THEME_STORAGE_KEY)
-    return v === 'light' || v === 'system' ? v : 'dark'
+    return v === 'light' || v === 'dark' ? v : 'system'
   } catch {
-    return 'dark' // storage 차단 환경
+    return 'system' // storage 차단 환경
   }
 }
 
+/** 'system'은 기기가 다크 모드일 때만 어둡게, 그 밖(라이트·설정 없음)은 밝게 */
 export function resolveTheme(pref) {
-  if (pref === 'system') return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  if (pref === 'system') return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   return pref
 }
 
