@@ -9,12 +9,16 @@ import { useTheme } from 'vuetify'
 
 const props = defineProps({
   size: { type: Number, default: 48 },
-  /** idle: 천천히 회전 · busy: 빠르게 출렁임 · success / error: 색만 바뀜 */
+  /** idle: 천천히 회전 · busy: 빠르게 출렁임 · success / error: 차분해지며 색이 바뀜 */
   state: { type: String, default: 'idle' },
   /** 점 개수 (작은 크기는 적게) */
   points: { type: Number, default: 0 },
   /** 처음 나타날 때 흩어진 점이 모여 구체가 됨 */
-  assemble: Boolean
+  assemble: Boolean,
+  /** 색 테마 토큰 (예: 'waste-plastic'). 주면 state의 색보다 우선 */
+  color: { type: String, default: '' },
+  /** 1 = 꽉 찬 구체, 낮을수록 점이 흩어진 채로 남음 (AI가 확신하지 못한 결과 등) */
+  cohesion: { type: Number, default: 1 }
 })
 
 // 상태별 색(테마 토큰 이름)과 움직임
@@ -39,6 +43,7 @@ let speed = STATES.idle.speed
 let rgb = [126, 224, 181]
 let targetRgb = rgb
 let startedAt = 0
+let cohesionNow = 1
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function buildPoints() {
@@ -61,7 +66,7 @@ function buildPoints() {
 
 /** 테마 토큰 "r,g,b" → [r, g, b] */
 function readColor() {
-  const token = (STATES[props.state] || STATES.idle).token
+  const token = props.color || (STATES[props.state] || STATES.idle).token
   const el = canvas.value?.closest('.v-theme--dark, .v-theme--light') || document.body
   const raw = getComputedStyle(el).getPropertyValue(`--v-theme-${token}`).trim()
   const parts = raw.split(',').map(Number)
@@ -88,11 +93,14 @@ function draw(ts) {
   amp = lerp(amp, target.amp, 0.08)
   speed = lerp(speed, target.speed, 0.06)
   rgb = rgb.map((v, i) => lerp(v, targetRgb[i], 0.08))
+  cohesionNow = reduceMotion ? props.cohesion : lerp(cohesionNow, props.cohesion, 0.05)
   rot += reduceMotion ? 0 : speed
 
   const t = ts / 1000
   // 모으기 진행도는 performance.now() 기준 (rAF 타임스탬프와 시계가 다를 수 있음)
   const asm = props.assemble && !reduceMotion ? easeOut(Math.max(0, Math.min(1, (performance.now() - startedAt) / 1600))) : 1
+  // 모인 정도: 등장 애니메이션 × cohesion (흩어진 점도 보이도록 투명도는 asm만 반영)
+  const form = asm * cohesionNow
   const R = s * 0.38
   const cx = s / 2
   const cy = s / 2
@@ -105,9 +113,9 @@ function draw(ts) {
   const [r, g, b] = rgb.map(Math.round)
 
   for (let i = 0; i < sphere.length; i += 3) {
-    let x = lerp(scatter[i], sphere[i], asm)
-    let y = lerp(scatter[i + 1], sphere[i + 1], asm)
-    let z = lerp(scatter[i + 2], sphere[i + 2], asm)
+    let x = lerp(scatter[i], sphere[i], form)
+    let y = lerp(scatter[i + 1], sphere[i + 1], form)
+    let z = lerp(scatter[i + 2], sphere[i + 2], form)
     // 표면이 살짝 출렁임
     const wobble = 1 + amp * Math.sin(t * 2.4 + y * 5 + x * 3)
     x *= wobble
@@ -139,6 +147,7 @@ function start() {
 }
 
 onMounted(() => {
+  cohesionNow = props.cohesion
   buildPoints()
   readColor()
   rgb = [...targetRgb]
@@ -149,7 +158,7 @@ onMounted(() => {
 })
 
 watch(
-  () => [props.state, theme.global.name.value],
+  () => [props.state, props.color, props.cohesion, theme.global.name.value],
   () => {
     // 테마 클래스가 바뀐 다음 프레임에 색을 읽는다
     requestAnimationFrame(readColor)
